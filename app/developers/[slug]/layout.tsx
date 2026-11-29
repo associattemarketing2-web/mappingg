@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { getDeveloperGroups, findGroup, citiesPhrase } from '@/lib/seo/entities';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { getDeveloperGroups, findGroup, citiesPhrase, developerGroupFor } from '@/lib/seo/entities';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { developerIndexing } from '@/lib/seo/indexing';
 import { displayDeveloperName } from '@/lib/seo/developer-name';
@@ -11,7 +11,12 @@ import { clip, TITLE_BUDGET } from '@/lib/seo/project-meta';
 // so an unknown developer gets a real 404 status.
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const g = await findGroup(getDeveloperGroups, params.slug);
-  if (!g) notFound();
+  if (!g) {
+    // Another spelling of a developer that has its own hub ("kolte-patil-developers-limited").
+    const hub = developerGroupFor(await getDeveloperGroups(), params.slug);
+    if (hub) permanentRedirect(`/developers/${hub.slug}`);
+    notFound();
+  }
   const name = displayDeveloperName(g.label);
   // The cities this developer's mapped projects are actually in.
   const where = citiesPhrase(g.pins);

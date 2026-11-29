@@ -26,7 +26,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   // Absolute: the brand is already in the title, so skip the layout's ' — Mappingg' suffix.
-  title: { absolute: 'New Flats & Residential Projects in Pune & Mumbai | Mappingg' },
+  title: { absolute: 'New Flats & Projects in Pune & Mumbai on a Map | Mappingg' },
   // ~155 chars so Google shows it whole; meta keywords dropped (search engines ignore them).
   description:
     'Find new flats and residential projects in Pune, Mumbai & more by locality, BHK and budget — on a live map with RERA, possession and price where published.',
