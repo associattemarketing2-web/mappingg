@@ -17,6 +17,7 @@ const LINKS = [
   { href: '/how-it-works', label: 'How it works', match: (p: string) => p === '/how-it-works' },
   // Shown only while subscriptions are switched on (Super admin → Subscriptions).
   { href: '/pricing', label: 'Pricing', match: (p: string) => p === '/pricing', subs: true },
+  { href: '/event', label: 'Events', match: (p: string) => p === '/event' },
   { href: '/blog', label: 'Blog', match: (p: string) => p.startsWith('/blog') },
   { href: '/about', label: 'About', match: (p: string) => p === '/about' },
 ];

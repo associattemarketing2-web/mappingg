@@ -40,7 +40,7 @@
       + '&text=' + encodeURIComponent(cfg.title || cfg.eventName || 'Mappingg Event')
       + '&dates=' + gcalDate(cfg.start) + '/' + gcalDate(cfg.end)
       + '&location=' + encodeURIComponent(cfg.venue || '')
-      + '&details=' + encodeURIComponent('Mappingg Events — ' + location.href.split('#')[0]);
+      + '&details=' + encodeURIComponent('Mappingg Events — ' + (cfg.siteUrl ? cfg.siteUrl + '/event' : location.href.split('#')[0]));
     document.querySelectorAll('.js-cal').forEach(function (a) { a.href = cal; });
   } else {
     document.querySelectorAll('.js-cal').forEach(function (a) { a.hidden = true; });
