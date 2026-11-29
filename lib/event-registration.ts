@@ -10,6 +10,9 @@ import { buildConsent, type ConsentRecord } from './consent';
 
 export const EVENT_SOURCE = 'Event registration';
 export const DEFAULT_EVENT = 'Mappingg App Launch — Pune';
+// Shown in the confirmation email and WhatsApp (same details as public/event/config.js).
+export const EVENT_WHEN = 'Saturday, 12 December 2026, 12:00 PM – 1:00 PM IST';
+export const EVENT_WHERE = 'Live online on YouTube, Instagram, Facebook and LinkedIn';
 export const ATTENDEE_TYPES = ['Home buyer', 'Investor', 'Developer', 'Channel partner', 'Other'] as const;
 
 const schema = z.object({
@@ -22,7 +25,8 @@ const schema = z.object({
   agree: z.literal(true),
   consent_call: z.boolean().optional().default(false),
   consent_whatsapp: z.boolean().optional().default(false),
-  company: z.string().optional(), // honeypot, checked before parsing
+  company: z.string().optional(), // old honeypot name, ignored
+  hp_check: z.string().optional(), // honeypot, checked before parsing
 });
 
 export interface EventRegistration {
@@ -36,7 +40,11 @@ export type EventResult =
   | { kind: 'ok'; registration: EventRegistration };
 
 export function parseEventRegistration(raw: unknown, now: Date = new Date()): EventResult {
-  const hp = raw && typeof raw === 'object' ? (raw as Record<string, unknown>).company : undefined;
+  // Honeypot. It used to be called `company`, but browsers autofill a saved
+  // company name into that field even when it is hidden, so real channel
+  // partners were silently treated as bots and never saved. `company` is now
+  // ignored (older cached copies of the form still send it).
+  const hp = raw && typeof raw === 'object' ? (raw as Record<string, unknown>).hp_check : undefined;
   if (hp != null && String(hp).trim() !== '') return { kind: 'spam' };
 
   const parsed = schema.safeParse(raw);
