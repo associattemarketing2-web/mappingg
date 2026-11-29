@@ -1,6 +1,6 @@
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import EntityListing from '@/components/seo/EntityListing';
-import { getDeveloperGroups, getLocalityGroups, findGroup, primaryLocality, citiesPhrase } from '@/lib/seo/entities';
+import { getDeveloperGroups, getLocalityGroups, findGroup, primaryLocality, citiesPhrase, developerGroupFor } from '@/lib/seo/entities';
 import { slugify } from '@/lib/seo/slug';
 import { formatBhk, formatLakhs, summarizeLocality } from '@/lib/seo/locality-summary';
 import { developerIndexing, localityIndexing } from '@/lib/seo/indexing';
@@ -22,7 +22,11 @@ export async function generateStaticParams() {
 
 export default async function DeveloperPage({ params }: { params: { slug: string } }) {
   const g = await findGroup(getDeveloperGroups, params.slug);
-  if (!g) notFound();
+  if (!g) {
+    const hub = developerGroupFor(await getDeveloperGroups(), params.slug);
+    if (hub) permanentRedirect(`/developers/${hub.slug}`);
+    notFound();
+  }
 
   const locGroups = await getLocalityGroups();
   const locCount = new Map(locGroups.map((l) => [l.slug, l.count]));

@@ -14,6 +14,7 @@ import {
   slugForProject,
   getLocalityGroups,
   getDeveloperGroups,
+  developerGroupFor,
   CITY_LABELS,
   type Pin,
 } from '@/lib/seo/entities';
@@ -101,7 +102,7 @@ export default async function ProjectDetail({ params }: { params: { slug: string
   const [locGroups, devGroups] = await Promise.all([getLocalityGroups(), getDeveloperGroups()]);
   const locHub = loc ? locGroups.find((g) => g.slug === slugify(loc)) : undefined;
   const locHubOk = !!locHub && localityIndexing(locHub.slug, locHub.count).index;
-  const devHub = pin.developer ? devGroups.find((g) => g.slug === slugify(pin.developer!)) : undefined;
+  const devHub = developerGroupFor(devGroups, pin.developer);
   const devHubOk = !!devHub && developerIndexing(devHub.count).index;
 
   const crumbs = [

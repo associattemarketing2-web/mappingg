@@ -9,6 +9,7 @@ import { slugify, projectSlug, projectNumberFromSlug } from './slug';
 import { cityFrom, CITY_LABELS, citiesPhrase as phraseFor, hasCityHub, type CityKey } from './city';
 import { isPropertyProject } from './project-filter';
 import { displayDeveloperName, displayPlaceName } from './developer-name';
+import { companyKey, displayName as companyDisplayName } from '../developer-name';
 import { applyFieldVisibility, displayProjectName } from './project-meta';
 
 /**
@@ -318,10 +319,44 @@ export const getLocalityGroups = cache(async (): Promise<Group[]> => {
   return [...map.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 });
 
-export const getDeveloperGroups = cache(async (): Promise<Group[]> => {
+export interface DeveloperGroup extends Group {
+  /** Slugs of the other spellings of this company ("kolte-patil-developers-limited"); they redirect to `slug`. */
+  aliases: string[];
+}
+
+/**
+ * One hub per company: "KOLTE-PATIL DEVELOPERS LIMITED" and "Kolte Patil Developers" are the same developer
+ * (companyKey), so their projects share one page instead of splitting it in two. The page uses the nicest
+ * spelling; the other spellings' URLs stay valid as redirects.
+ */
+export const getDeveloperGroups = cache(async (): Promise<DeveloperGroup[]> => {
   const pins = await getPublicPins();
-  return groupBy(pins, (p) => (p.developer ? { slug: slugify(p.developer), label: p.developer } : null));
+  const byKey = new Map<string, { names: Set<string>; pins: Pin[] }>();
+  for (const p of pins) {
+    const key = p.developer ? companyKey(p.developer) : '';
+    if (!key) continue;
+    const g = byKey.get(key) || { names: new Set<string>(), pins: [] };
+    g.names.add(p.developer!);
+    g.pins.push(p);
+    byKey.set(key, g);
+  }
+  const out: DeveloperGroup[] = [];
+  for (const g of byKey.values()) {
+    const label = companyDisplayName([...g.names]);
+    const slug = slugify(label);
+    if (!slug) continue;
+    const aliases = [...new Set([...g.names].map(slugify))].filter((s) => s && s !== slug);
+    out.push({ slug, label, count: g.pins.length, pins: g.pins, aliases });
+  }
+  return out.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 });
+
+/** The developer hub a project's developer name belongs to (any spelling of the company). */
+export function developerGroupFor<T extends Group>(groups: T[], name: string | undefined): T | undefined {
+  if (!name) return undefined;
+  const slug = slugify(name);
+  return groups.find((g) => g.slug === slug || (g as Partial<DeveloperGroup>).aliases?.includes(slug));
+}
 
 /** City hub groups (Pune, Mumbai/MMR) — projects in other cities have no hub page. */
 export const getCityGroups = cache(async (): Promise<Group[]> => {

@@ -11,6 +11,7 @@ export function organizationSchema() {
     '@type': 'Organization',
     '@id': `${SITE.url}/#organization`,
     name: SITE.name,
+    alternateName: [...SITE.alternateNames],
     legalName: SITE.legalName,
     url: SITE.url,
     logo: SITE.logo,
@@ -39,6 +40,7 @@ export function websiteSchema() {
     '@type': 'WebSite',
     '@id': `${SITE.url}/#website`,
     name: SITE.name,
+    alternateName: [...SITE.alternateNames],
     url: SITE.url,
     publisher: { '@id': `${SITE.url}/#organization` },
   };

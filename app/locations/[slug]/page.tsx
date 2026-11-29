@@ -3,6 +3,7 @@ import EntityListing from '@/components/seo/EntityListing';
 import {
   getLocalityGroups,
   getDeveloperGroups,
+  developerGroupFor,
   getStatusGroups,
   findGroup,
   cityOf,
@@ -53,12 +54,13 @@ export default async function LocationPage({ params }: { params: { slug: string 
     .filter((l) => l.slug !== g.slug && l.pins[0] && cityOf(l.pins[0]) === cityKey && localityIndexing(l.slug, l.count).index)
     .slice(0, 8)
     .map((l) => ({ label: l.label, path: `/locations/${l.slug}`, count: l.count }));
-  const devCount = new Map(devGroups.map((d) => [d.slug, d.count]));
-  const devNames = Array.from(new Set(g.pins.map((p) => p.developer).filter(Boolean) as string[]));
-  const devsHere = devNames
-    .filter((d) => developerIndexing(devCount.get(slugify(d)) || 0).index)
+  // One link per company, whichever spelling the projects here use.
+  const devHubs = new Map(g.pins.map((p) => developerGroupFor(devGroups, p.developer)).filter((d) => !!d).map((d) => [d!.slug, d!]));
+  const devNames = [...devHubs.values()].map((d) => d.label);
+  const devsHere = [...devHubs.values()]
+    .filter((d) => developerIndexing(d.count).index)
     .slice(0, 6)
-    .map((d) => ({ label: d, path: `/developers/${slugify(d)}` }));
+    .map((d) => ({ label: d.label, path: `/developers/${d.slug}` }));
   const statusHere = statuses
     .map((s) => ({ ...s, n: s.pins.filter((p) => g.pins.some((gp) => gp.number === p.number)).length }))
     .filter((s) => s.n > 0)
