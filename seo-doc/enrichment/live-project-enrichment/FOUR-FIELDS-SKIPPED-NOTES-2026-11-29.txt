@@ -1,0 +1,113 @@
+#699 Dosti Eastern Bay Ph1: possession conflicts (Sep 2027 / Dec 2024 / Feb 2028) - skipped
+#831 GRC Sapphire Spring Ph3: no price published (Housing: Price on request)
+#126 Sai World One: possession conflicts (Dec 2028 homebazaar / Dec 2029 addressofchoice)
+#80 Goel Ganga Platinum Towers: two RERA nos. with Dec 2025 and Dec 2027 - which one for the pin unclear
+#919 Gera's Island of Joy: possession conflicts (30 Nov 2028 cityair / May 2029 proptiger)
+#83 Panchshil Towers: possession conflicts (Dec 2025 / Jul 2026 / Dec 2026)
+#108 Reserve by K Raheja: possession conflicts (Sep 2024 / Sep 2025 / Dec 2026)
+#330 Shridhar Bhalchandra: nothing found online
+#938 Duville Kalyani Nagar: launching soon, no RERA/possession published
+#750 Purva Aspire: possession conflicts (Sep 2025 builder site / Sep 2026 RERA revised / Dec 2022 original)
+#388 Godrej Samaris: possession conflicts (Dec 2031 / Sep 2032 / Aug 2033)
+#931 iThink by Lodha: several towers with different RERA nos. (P51700025627 B, P51700033958 A) - pin covers whole park
+#926 Lodha Lakeshore Greens & Downtown: conflicting RERA nos.
+#932 Lodha Signet 3, #923 Lodha QH Taloja, #924 Lodha Iconica, #933 Lodha Retail Shops: no RERA/possession found online
+#88 Omicron Commercial (Kharadi): several Omicron commercial projects (Baner P52100079947, KP Nx Mundhwa P52100029441, Wagholi P52100053519) - can't tell which
+#221 Codename BeWise (Ram India Group): no RERA no. found
+Manual/non-project listings (no RERA, possession or BHK exists): #1 Associatte office, #73 Land for Sale, #74 Land for JV, #46 Triplex GK-II, #70 Bajaj HO, #72 A Advani New Commercial, #63 Gandharv New Commercial, #186 MSN New Launch Plot 6
+#206 Arcadia (Krisala Hiranandani): no sector-specific RERA no. found (township nos. conflict)
+#220 Kothrud Central Mall, #90 Panchshil Vantage, #58 A Advani Ovella: no RERA no. found online
+#196 Oleander Residencies (Dubai): not an Indian RERA project
+#165 Pride World City: township with many phase-wise RERA nos. - not one number
+#177 Codename Eden Garden: RERA registration awaited (housiey/saeloun)
+#225 Codename Elements, #131 Today Citadel: no RERA no. found online
+#157 Kundan Gulmohar Park, #161 Kundan New Kaveri, #123 Lodha QH Crown (several Crown registrations): no clear RERA no.
+#45 Amar Quantum Tech Park, #109 Attrium NIBM, #102 Rohan Mithila Business Center, #197 Trump Towers: no RERA no. / clear possession found (Trump Towers dates conflict 2017-2029)
+#295 Boulevard at Godrej Woodscapes: phase not listed online (only Godrej Woodscapes overall)
+#411 Local Square Whitefield: co-living/student housing, no BHK or price published
+#112 Falcon Towers: possession conflicts (Apr 2025 / Oct 2025) - only config filled
+#324 Lodha Kharadi Tower 6 (PR1260002602176): RERA no. not found on any listing
+#748 My Home Nishada: possession conflicts (Jun 2026 / Dec 2026 / Apr 2028) - only price filled
+#746 My Home Vyoma: price on request on all portals
+#761 My Home 99: price conflicts (10.6–12 Cr vs 13.95–15.6 Cr)
+#753 Provincia: possession conflicts (Apr 2026 / Sep 2026 / Jan 2027) - only price filled
+#170 Sai Palm View: possession conflicts (Dec 2029 / Dec 2030 / Dec 2031) - only config filled
+#734/#735 Life Republic R17A Sound of Soul / R7 i Towers: no price published
+#400 Mayfair Aranya (PR1180002601441): not found online
+#95 Attrium Mundhwa, #78 Eon IT Park, #8 Port 133, #156 Aesseen, #160 Kundan Gandharv Nagari: commercial/rental or unlisted, nothing reliable found (not searched further)
+#832 In That Quiet Earth T8, #833 Spirit of One Ph2: no price published (on request)
+#841 Krishna Iris: price conflicts (JLL ₹1.08 Cr+ vs Squareyards ₹76 L–1.05 Cr)
+#594 Tatva Estates (Gurgaon): price conflicts (₹2.13 Cr to ₹3.31 Cr starting)
+#784 Valby Ira: several listings with different prices (₹1.44 Cr to ₹3.95 Cr)
+#758 East Park Residences: price conflicts (₹1.21 Cr to ₹3.32 Cr across portals)
+#682 Straatosphere: price conflicts (₹7.5 Cr to ₹9.43 Cr)
+#627 LS Mark IX: price on request
+#666 Trifecta Vanto Ph2: price conflicts (₹61 L to ₹1.99 Cr)
+#630 Grandus 118: price on request
+#638 The Earthscape Ph1: not found
+#611 CGEWHO Ph II: govt scheme, no official price found (only resale listings)
+#763 MJ Terra Vista: price conflicts (₹1.78 Cr to ₹5.18 Cr)
+#752 Rajapushpa Skyra: price conflicts on the same portal (₹3.69–6.27 Cr vs ₹4.43–7.53 Cr)
+#416 Urbanize Essencia: price on request
+#673 KBR Estates: no price published
+#675 Pramuk MM Magnus: no price published (only an implausible per-sq-ft figure)
+#770 Misi Humming Gardens: two conflicting starting prices on squareyards (₹2.69 Cr / ₹3.22 Cr)
+#766 Earth Soul (plots): no price published
+#790 Riva Del Garda: price on request
+#853 Suguna Elite Avenue: price conflicts (₹75 L–1 Cr vs ₹2.36–3.39 Cr)
+#859 PSR Vanasree Ph II: only one listing, size doesn't match RERA
+#851 Mista Sri City: no clear price (only one undated ₹95 L headline)
+#818 Lakeside Living (SPT): price on request
+#823 Surya Between The Greens: only Varthur listings found, location doesn't match Anekal RERA
+#885 Sattva Songbird: apartments and villa listings mixed, no clear range
+#887 Assetz Promise of Spring Ph2: price on request
+#654 Nikoo Homes V Ph1: phase price not published, portals conflict (₹49 L to ₹1.4 Cr start)
+#700 SLN Nidhi Palms: plots vs villas listings conflict, no plot price
+#708 Valmark CityVille Ph 2A: no phase price, project figures conflict
+#426 Vruksha Grove: price on request
+#357 Sri Sai Samrudhi: only a different Sri Sai project found; no price
+#421 Camellia Vital: price on request (no price list published)
+#448 MGR Brindavan: price on request
+#427 Anand Somu Aspire: price on request
+#430 Kinglife Belvoir: price on request
+#467 PSR Platinum: no listing found
+#401 Param Adarsh: listed in Mulund West (pin says Kurla), no unit prices
+#829 Subha Eden 1: price conflicts (₹1.78 Cr vs ₹2.5 Cr)
+#494 Opera Akshar: price on request
+#536 Suvastu Kings Square Ph II: no phase price
+#757 Vaishno Ambaram: no price published
+#672 Suraksha Sunrise Park: price on request
+#688 JRC Wild Woods Ph III: no phase price
+#607 Raheja Vivarea Ph 2: price conflicts (₹2.09 Cr to ₹6.97 Cr start)
+#746 My Home Vyoma: no price or area found
+#735 Life Republic i Towers: price on request
+#865 Bhutani Astrathum: shops/offices/residences mixed, prices conflict
+#831 GRC Sapphire Spring Ph3: price on request
+#832 In That Quiet Earth Tower 8: no tower price
+#833 Spirit of One Ph2: not found
+#8 Port 133: not found
+#748 My Home Nishada possession: sources conflict (Jun 2026 to Apr 2028)
+#388 Godrej Samaris possession: conflicts (Sep 2032 RERA vs Aug 2033)
+#295 Boulevard at Godrej Woodscapes: no Boulevard-specific configuration found
+#26 Mantra Business Center | price "₹1.58 lakh/month" | area "536 sq. ft. to 11,733 sq. ft." | ≈ ₹295/sq ft
+#694 Birla Anayu | price "₹57 Cr* Onwards*" | area "3,914 – 4,000 sq. ft." | ≈ ₹1,45,631/sq ft
+#204 Everlyn | price "₹ 82 Lacs – 1.35 Cr" | area "750 – 1104 Sq Ft" | ≈ ₹10,93,333/sq ft
+#736 Avalon - Tower B | price "₹98.63 Cr* Onwards*" | area "8,300–9,863+ sq. ft." | ≈ ₹1,18,831/sq ft
+#64 Gandharv New Commercial 2 | price "₹2.22 lakh/month" | area "3400 - 3672 Sq Ft" | ≈ ₹65/sq ft
+#159 Kundan Mathurakunj | price "₹ 2.70 Cr Onwards" | area "264 - 2022 Sq Ft" | ≈ ₹1,02,273/sq ft
+#137 Platinum Oceanic | price "₹ 6 Cr Onwards" | area "700 - 1100 Sq Ft" | ≈ ₹85,714/sq ft
+#58 A Advani Ovella | price "₹2.28 Cr* Onwards*" | area "35,000 sq. ft." | ≈ ₹651/sq ft
+#160 Kundan Gandharv Nagari | price "₹ 2.70 Cr Onwards" | area "264 - 2022 Sq Ft" | ≈ ₹1,02,273/sq ft
+#257 Belmont Skydale | price "₹ 103.96 – 111.2 Cr" | area "1012 – 1084 sq ft" | ≈ ₹10,27,273/sq ft
+#78 Eon IT Park | price "₹ 79.99 Lakh Onwards*" | area "33000 - 39000 Sq Ft" | ≈ ₹242/sq ft
+#91 EON Waterfront Phase 2 | price "₹5.71 Cr Onwards*" | area "221.81 - 4,086 sq. ft." | ≈ ₹2,57,428/sq ft
+#195 Omnia Residences | price "₹ 23 Cr" | area "2704 Sq Ft" | ≈ ₹85,059/sq ft
+#277 Lodha Worli Residential Project | price "₹ 14.22 Cr* Onwards*" | area "1496 - 7500 Sq Ft" | ≈ ₹95,053/sq ft
+#669 Amrutha Lake Vista | price "₹ 1.65 – 2.21 Cr" | area "12,429 sq ft carpet" | ≈ ₹1,328/sq ft
+#816 VAJRAM VIVERA | price "₹ 2.4 Cr onwards" | area "238 – 1,184 sq ft carpet" | ≈ ₹1,00,840/sq ft
+#674 Assetz Meru & Meadow | price "₹ 2.72 – 3.04 Cr" | area "260 – 2,035 sq ft carpet" | ≈ ₹1,04,615/sq ft
+#882 CASCADIA BY TVS EMERALD | price "₹ 14 Cr onwards" | area "1,473 – 3,584 sq ft carpet" | ≈ ₹95,044/sq ft
+#812 Brigade Eternia | price "₹ 2.47 Cr onwards" | area "192 – 1,884 sq ft carpet" | ≈ ₹1,28,646/sq ft
+#695 Birla Niyaara Phase-1 | price "₹1.25 lakh/sq. ft." | area "3,000–4,291 sq. ft." | ≈ ₹42/sq ft
+#397 io Tower by PCPL | price "₹ 430 Cr* Onwards" | area "427 - 810 sq. ft." | ≈ ₹1,00,70,258/sq ft
+#587 ADARSH PARK HEIGHTS PHASE-2 | price "₹1.55 Cr* Onwards*" | area "161 – 1,270 sq ft carpet" | ≈ ₹96,273/sq ft
