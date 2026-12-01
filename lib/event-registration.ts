@@ -74,3 +74,33 @@ export function parseEventRegistration(raw: unknown, now: Date = new Date()): Ev
     },
   };
 }
+
+// ---- Admin add / edit (Admin → Event registrations) --------------------------------------
+
+export const EVENT_STATUSES = ['new', 'contacted', 'not_answered', 'call_back', 'site_visit', 'negotiation', 'won', 'lost', 'spam'] as const;
+
+const adminSchema = z.object({
+  name: z.string().trim().min(2, 'Please enter the full name.').max(120),
+  email: z.string().trim().toLowerCase().max(200).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please enter a valid email address.'),
+  phone: z.string().trim().max(40),
+  attendee_type: z.enum(ATTENDEE_TYPES, { errorMap: () => ({ message: 'Please choose an attendee type.' }) }),
+  city: z.string().trim().max(80).optional().default(''),
+  event: z.string().trim().max(120).optional().default(''),
+  status: z.enum(EVENT_STATUSES).optional().default('new'),
+  notes: z.string().max(4000).optional().default(''),
+  consent_call: z.boolean().optional().default(false),
+  consent_whatsapp: z.boolean().optional().default(false),
+});
+
+export type AdminEventInput = Omit<z.infer<typeof adminSchema>, 'consent_call' | 'consent_whatsapp'> & {
+  consent_call: boolean; consent_whatsapp: boolean;
+};
+
+/** Validates a registration typed in by an admin. Free of I/O (unit-tested). */
+export function parseAdminEventInput(raw: unknown): { ok: true; value: AdminEventInput } | { ok: false; message: string } {
+  const parsed = adminSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message || 'Please fill in all the fields.' };
+  const phone = normalizePhone(parsed.data.phone, { required: true });
+  if (!phone) return { ok: false, message: PHONE_ERROR };
+  return { ok: true, value: { ...parsed.data, phone, event: parsed.data.event || DEFAULT_EVENT } };
+}

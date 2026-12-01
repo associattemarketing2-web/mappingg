@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_EVENT, parseEventRegistration } from '../lib/event-registration';
+import { DEFAULT_EVENT, parseAdminEventInput, parseEventRegistration } from '../lib/event-registration';
 
 const NOW = new Date('2026-11-21T10:00:00.000Z');
 const valid = { name: 'Asha Patil', email: 'Asha@Example.com', phone: '+91 9876543210', attendee_type: 'Investor', agree: true, hp_check: '' };
@@ -40,4 +40,17 @@ test('city is saved when given and optional for older forms', () => {
   const old = parseEventRegistration(valid, NOW);
   assert.equal(old.kind, 'ok');
   if (old.kind === 'ok') assert.equal(old.registration.city, '');
+});
+
+test('admin add: accepts a hand-typed registration and fills the default event', () => {
+  const r = parseAdminEventInput({ name: 'Asha Patil', email: 'Asha@Example.com', phone: '9876543210', attendee_type: 'Investor' });
+  assert.equal(r.ok, true);
+  if (r.ok) { assert.equal(r.value.email, 'asha@example.com'); assert.equal(r.value.event, DEFAULT_EVENT); assert.equal(r.value.status, 'new'); }
+});
+
+test('admin add: rejects a bad email, phone or status', () => {
+  const base = { name: 'Asha Patil', email: 'a@b.co', phone: '9876543210', attendee_type: 'Investor' };
+  assert.equal(parseAdminEventInput({ ...base, email: 'nope' }).ok, false);
+  assert.equal(parseAdminEventInput({ ...base, phone: '12' }).ok, false);
+  assert.equal(parseAdminEventInput({ ...base, status: 'whatever' }).ok, false);
 });
