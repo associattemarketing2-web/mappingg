@@ -27,7 +27,7 @@ const strip = <T extends { _id?: string }>({ _id, ...rest }: T) => rest;
 function chatRow(c: WaChat, lead?: Record<string, unknown> | null) {
   return {
     phone: c.phone, phone_display: prettyPhone(c.phone), name: c.name || c.wa_name || '', wa_name: c.wa_name || '',
-    auto_reply: c.auto_reply !== false, last_text: c.last_text || '', last_author: c.last_author || null, last_at: c.last_at || null,
+    auto_reply: c.auto_reply === true, last_text: c.last_text || '', last_author: c.last_author || null, last_at: c.last_at || null,
     last_in_at: c.last_in_at || null, unread: Number(c.unread) || 0, has_chat: Boolean(c.has_chat),
     lead: lead ? { id: String(lead.id), status: String(lead.status || 'new'), name: String(lead.name || '') } : null,
   };

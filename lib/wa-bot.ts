@@ -295,7 +295,7 @@ export function leadFromState(st: BotState, waName?: string) {
 /** Answers the customer's latest message with the guided flow. */
 export async function botReply(phone: string): Promise<void> {
   const chat = await getChat(phone);
-  if (!chat || chat.auto_reply === false) return;
+  if (!chat || chat.auto_reply !== true) return;
   const hist = await chatMessages(phone, 3);
   const last = hist[hist.length - 1];
   if (!last || last.author !== 'customer') return;
@@ -322,7 +322,7 @@ export async function botReply(phone: string): Promise<void> {
   for (const o of out) {
     // Staff took over (switch off) mid-way: stop.
     const now = await getChat(phone);
-    if (!now || now.auto_reply === false) return;
+    if (!now || now.auto_reply !== true) return;
     if ('card' in o) await sendProjectCard(phone, o.card);
     else await whatsappText(phone, o.text, 'ai');
   }

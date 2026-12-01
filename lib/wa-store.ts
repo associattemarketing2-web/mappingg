@@ -50,7 +50,7 @@ export interface WaChat {
   name?: string;
   /** Their WhatsApp profile name. */
   wa_name?: string;
-  /** Automatic AI replies on (default) or off (staff answer by hand). */
+  /** Automatic AI replies: off by default (staff answer by hand) until the team switches them on for this chat. */
   auto_reply: boolean;
   last_text?: string;
   last_author?: WaAuthor;
@@ -122,7 +122,7 @@ export async function logMessage(
     };
     await c.updateOne(
       { _id: doc.phone },
-      { $set: set, $inc: { unread: doc.direction === 'in' ? 1 : 0 }, $setOnInsert: { id: doc.phone, phone: doc.phone, auto_reply: true, created_at: now } },
+      { $set: set, $inc: { unread: doc.direction === 'in' ? 1 : 0 }, $setOnInsert: { id: doc.phone, phone: doc.phone, auto_reply: false, created_at: now } },
       { upsert: true },
     );
     return doc;
