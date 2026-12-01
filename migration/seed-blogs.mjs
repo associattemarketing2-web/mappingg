@@ -3665,11 +3665,13 @@ ${h.table([591, 595, 562, 594, 546, 555, 543, 592, 593, 776], 'Plotted projects 
 const homeSizes = (p) => bhkSizes(String(p.configuration || '').replace(/\bbeds?\b/gi, 'BHK'));
 
 /** Live numbers for one locality: its homes (residential, or mixed-use with BHK sizes), prices, sizes, possession years. */
-function localityStats(h, name, skip = []) {
+// `untyped: true` also counts projects with no type set that list BHK sizes.
+function localityStats(h, name, skip = [], { untyped = false } = {}) {
   const inLoc = h.all.filter((p) => localitiesOf(p.location)[0] === name && !PRICE_SKIP.has(Number(p.number)) && !skip.includes(Number(p.number)));
   const homes = inLoc
     .filter((p) => p.status !== 'sold')
-    .filter((p) => /residential/i.test(p.type || '') || (/mixed/i.test(p.type || '') && homeSizes(p).length));
+    .filter((p) => /residential/i.test(p.type || '')
+      || ((/mixed/i.test(p.type || '') || (untyped && !String(p.type || '').trim())) && homeSizes(p).length));
   const priced = homes
     .map((p) => ({ p, price: parsePriceLakh(p.price), bhk: homeSizes(p), area: parseAreaSqft(p.sqft) }))
     .filter((x) => x.price && x.bhk.length);
@@ -4035,6 +4037,176 @@ ${h.table([153, 192, 152, 155, 180, 930], 'New home projects in Dombivli')}
   };
 }
 
+function thaneVsKalyanArticle(h) {
+  // #744 Mahindra Happinest Kalyan is in Bhiwandi, only tagged "Thane" by district.
+  const t = localityStats(h, 'Thane', [744], { untyped: true });
+  const k = localityStats(h, 'Kalyan');
+  const lowerMedian = cheaper(t, k, (s) => s.med);
+  const lowerRate = cheaper(t, k, (s) => s.rate);
+
+  return {
+    slug: 'thane-vs-kalyan',
+    title: 'Thane vs Kalyan (2026): Flat Prices, BHK Options and Which to Choose',
+    seo_title: 'Thane vs Kalyan: Flat Prices & Projects Compared',
+    seo_description:
+      `Thane vs Kalyan compared from live data: ${t.homes.length} vs ${k.homes.length} home projects, starting prices from ${lakh(t.lo)} and ${lakh(k.lo)}, 1, 2 & 3 BHK options, ₹/sq ft and possession years.`,
+    excerpt:
+      'Thane is closer to Mumbai and costs more; Kalyan is further out and far cheaper. We compared every home project on our map in both, on price, home sizes, possession and developers, to show what the difference buys you.',
+    tags: ['Thane', 'Kalyan', 'Mumbai', 'Locality Comparison', 'MMR'],
+    cover: {
+      theme: 'emerald',
+      kicker: 'Locality comparison',
+      lines: ['Thane', 'vs Kalyan', 'Which to Buy In?'],
+      stats: [[`${t.homes.length} vs ${k.homes.length}`, 'home projects'], [`${lakh(t.med)} / ${lakh(k.med)}`, 'median start'], ['Central line', 'side by side']],
+      tagline: 'Pune & Mumbai’s live real-estate map',
+    },
+    content: `
+<p><strong>Thane or Kalyan?</strong> For families who work in Mumbai, this is often the real choice: pay more to live closer in Thane, or buy a bigger home for less money further up the Central line in Kalyan. Thane is a city in its own right, run by the Thane Municipal Corporation, with its own offices, malls and lakes. Kalyan, run by the Kalyan-Dombivli Municipal Corporation (KDMC), is a major rail junction a few stations further out, where most new projects are large townships along the Kalyan–Shil Road belt.</p>
+<p>To compare them, we took every home project we track in both on the <a href="/cities/mumbai">Mappingg map of Mumbai</a>: ${t.homes.length} in ${h.loc('Thane')} and ${k.homes.length} in ${h.loc('Kalyan')}. The figures below are worked out from those projects’ listed details.</p>
+
+<h2>Thane vs Kalyan at a glance</h2>
+${versusTable(t, k, 'Thane vs Kalyan: new home projects on Mappingg')}
+<p>${lowerMedian ? `On median starting price, <strong>${lowerMedian}</strong> is clearly the cheaper of the two` : 'Median starting prices are close in the two localities'}${lowerRate ? `, and on the rough price per sq ft, <strong>${lowerRate}</strong> also comes out lower` : ''}. In Kalyan, most new projects start with a 1 BHK at around ₹42 Lacs to ₹60 Lacs. In Thane, most start with a 2 BHK at about ₹1.5 Cr, so the same budget buys very different homes.</p>
+
+<h2>New projects in Thane</h2>
+<p>Dosti is the biggest name on our Thane map, with several phases of ${h.link(706)}, ${h.link(711)} and ${h.link(704)}, plus ${h.link(712)}. The cheapest ways in are ${h.link(707)}, with compact 1 RK and 1 BHK homes from about ₹64 Lacs, and ${h.link(703)}, with 2 BHK homes from about ₹67 Lacs. ${h.link(756)} by Rustomjee and ${h.link(751)} offer 2 and 3 BHK homes from about ₹1.5 Cr to ₹1.6 Cr, and ${h.link(691)} goes up to 4 BHK. ${h.link(156)} is a premium 3 and 4 BHK project from ₹4.5 Cr.</p>
+${h.gallery([707, 703, 756, 751, 691, 706], 'Thane')}
+${h.table([707, 703, 756, 704, 711, 706, 751, 712, 691, 156], 'New home projects in Thane')}
+<p>For offices, ${h.link(609)} and ${h.link(424)} are on our map.</p>
+
+<h2>New projects in Kalyan</h2>
+<p>Lodha is the biggest developer here, with ${h.link(123)} (1 and 2 BHK from about ₹42 Lacs), ${h.link(122)} and the 3 BHK ${h.link(121)}. ${h.link(120)} by Runwal is a large mixed-use township with homes from 1 to 4 BHK. ${h.link(154)}, ${h.link(223)}, ${h.link(124)} and ${h.link(222)} start between about ₹44 Lacs and ₹60 Lacs. ${h.link(697)} by Birla Estates lists a June 2025 completion date, so ask the developer for the current status.</p>
+${h.gallery([123, 120, 154, 223, 124, 121], 'Thane')}
+${h.table([123, 154, 223, 120, 124, 122, 222, 697, 121], 'New home projects in Kalyan')}
+<p>Dombivli, one station closer to Mumbai, is just as affordable: see <a href="/blog/kalyan-vs-dombivli">Kalyan vs Dombivli</a>.</p>
+
+<h2>What the same budget buys</h2>
+<div class="table-scroll"><table>
+<caption>Thane or Kalyan: what each budget gets you (new projects on Mappingg)</caption>
+<thead><tr><th>Budget</th><th>Thane</th><th>Kalyan</th></tr></thead>
+<tbody>
+<tr><td>Under ₹60 Lacs</td><td>Nothing new on our map</td><td>1 BHK, and some 2 BHK, in several townships</td></tr>
+<tr><td>₹60 Lacs – ₹1 Cr</td><td>A compact 1 RK / 1 BHK or 2 BHK</td><td>2 BHK and 2.5 BHK homes</td></tr>
+<tr><td>₹1.5 Cr – ₹2 Cr</td><td>A 2 or 3 BHK in most projects</td><td>A 3 BHK, e.g. Lodha Opulis</td></tr>
+<tr><td>Above ₹2 Cr</td><td>Larger 3 and 4 BHK homes</td><td>Few options</td></tr>
+</tbody></table></div>
+
+<h2>Which one suits you?</h2>
+<div class="table-scroll"><table>
+<caption>Thane or Kalyan: a quick guide</caption>
+<thead><tr><th>If you…</th><th>Look first in</th></tr></thead>
+<tbody>
+<tr><td>Want the shortest commute to Mumbai, or work in Thane itself</td><td>Thane</td></tr>
+<tr><td>Want the most space for under ₹1 Cr</td><td>Kalyan</td></tr>
+<tr><td>Want an established city with malls, hospitals and schools all around</td><td>Thane</td></tr>
+<tr><td>Want a large township with its own amenities</td><td>Kalyan</td></tr>
+<tr><td>Travel often towards Nashik, Karjat or Pune</td><td>Kalyan, for the junction</td></tr>
+<tr><td>Are buying a first home on a tight budget</td><td>Kalyan, or <a href="/blog/kalyan-vs-dombivli">Dombivli</a></td></tr>
+</tbody></table></div>
+<p>Distance from the station matters as much as the town: many Kalyan projects are on the Kalyan–Shil Road, a drive from the station, and Thane projects can be far from Thane station too. Mumbai Metro Line 4 (through Thane) and Line 5 (Thane–Bhiwandi–Kalyan) are being built by MMRDA; check their current status on the MMRDA website rather than relying on a brochure’s promise.</p>
+
+<h2>Checks that apply in both</h2>
+<ol>
+  <li><strong>Verify the MahaRERA registration</strong> for your exact wing and phase. Large projects such as Dosti West County and Runwal Garden City have several registrations with different completion dates. See <a href="/blog/how-to-check-maharera-registration-number">how to check a MahaRERA number</a>.</li>
+  <li><strong>Compare on carpet area.</strong> A Thane 2 BHK and a Kalyan 2 BHK can differ by 150 sq ft or more. Our <a href="/blog/carpet-area-vs-built-up-vs-super-built-up-area">carpet vs built-up area guide</a> explains how to compare.</li>
+  <li><strong>Work out the full cost</strong>, including stamp duty, registration, <a href="/blog/gst-on-flats-under-construction-ready-to-move">GST</a> and parking, and check your <a href="/blog/home-loan-emi-eligibility-pune">home loan EMI and eligibility</a>.</li>
+  <li><strong>Visit at peak hours</strong> with our <a href="/blog/site-visit-checklist-before-buying-flat-pune">site visit checklist</a>.</li>
+</ol>
+
+<h2>FAQs: Thane vs Kalyan</h2>
+<h3>Is Thane or Kalyan cheaper?</h3>
+<p>Among projects on our map, the lowest starting price is ${lakh(t.lo)} in Thane and ${lakh(k.lo)} in Kalyan, and the median starting prices are ${lakh(t.med)} and ${lakh(k.med)}. Compare cost sheets for the same carpet area before you decide.</p>
+<h3>Which has more new projects?</h3>
+<p>${t.homes.length >= k.homes.length ? 'Thane' : 'Kalyan'}: ${t.homes.length} home projects on our map in Thane against ${k.homes.length} in Kalyan.</p>
+<h3>Are Thane and Kalyan in the same municipal corporation?</h3>
+<p>No. Thane city is run by the Thane Municipal Corporation, and Kalyan by the Kalyan-Dombivli Municipal Corporation. Both are in Thane district. Ask the developer which authority approved the plans for your project.</p>
+<h3>Where can I see them on a map?</h3>
+<p>Open the <a href="/map">live map</a>, or browse the ${h.loc('Thane', 'Thane')} and ${h.loc('Kalyan', 'Kalyan')} pages. To compare across the region, see <a href="/blog/flats-in-mumbai-thane-navi-mumbai-by-bhk-and-budget">flats in Mumbai, Thane and Navi Mumbai by BHK and budget</a>.</p>
+
+<blockquote>All figures are computed from the projects listed on Mappingg when this guide was updated (December 2026): developers’ listed starting prices, configurations and declared possession dates. They change often and are not an offer. Confirm the price, carpet area and dates with the developer and on MahaRERA before you book.</blockquote>
+`,
+  };
+}
+
+function hadapsarVsKharadiArticle(h) {
+  const hd = localityStats(h, 'Hadapsar');
+  const k = localityStats(h, 'Kharadi');
+  const lowerMedian = cheaper(hd, k, (s) => s.med);
+  const lowerRate = cheaper(hd, k, (s) => s.rate);
+
+  return {
+    slug: 'hadapsar-vs-kharadi-pune',
+    title: 'Hadapsar vs Kharadi (2026): Flat Prices, BHK Options & Which to Choose',
+    seo_title: 'Hadapsar vs Kharadi: Flat Prices & Projects Compared',
+    seo_description:
+      `Hadapsar vs Kharadi compared from live data: ${hd.homes.length} vs ${k.homes.length} home projects, starting prices from ${lakh(hd.lo)} and ${lakh(k.lo)}, 2 & 3 BHK options, ₹/sq ft and possession years.`,
+    excerpt:
+      'Hadapsar and Kharadi are East Pune’s two big job hubs, on either side of Mundhwa. We compared every home project on our map in both, on price, home sizes, possession and developers, to help you choose.',
+    tags: ['Hadapsar', 'Kharadi', 'Pune', 'Locality Comparison', 'East Pune'],
+    cover: {
+      theme: 'golden',
+      kicker: 'Locality comparison',
+      lines: ['Hadapsar', 'vs Kharadi', 'Which to Buy In?'],
+      stats: [[`${hd.homes.length} vs ${k.homes.length}`, 'home projects'], [`${lakh(hd.lo)} / ${lakh(k.lo)}`, 'lowest start'], ['East Pune', 'side by side']],
+    },
+    content: `
+<p><strong>Hadapsar or Kharadi?</strong> Both are large East Pune localities built around offices: Hadapsar has Magarpatta City, Amanora and the IT parks along Solapur Road, and Kharadi has EON IT Park and the World Trade Center on Nagar Road. Mundhwa sits between them. Hadapsar is the older, larger area with a wide spread of prices; Kharadi is newer and has many more premium launches.</p>
+<p>To compare them fairly, we took every home project we track in both on the <a href="/map">Mappingg live map</a>: ${hd.homes.length} in ${h.loc('Hadapsar')} and ${k.homes.length} in ${h.loc('Kharadi')}. The figures below are worked out from those projects’ listed details.</p>
+
+<h2>Hadapsar vs Kharadi at a glance</h2>
+${versusTable(hd, k, 'Hadapsar vs Kharadi: new home projects on Mappingg')}
+<p>${lowerMedian ? `On median starting price, <strong>${lowerMedian}</strong> is the cheaper of the two today` : 'Median starting prices are close in the two localities'}${lowerRate ? `, and on the rough price per sq ft, <strong>${lowerRate}</strong> comes out lower` : ''}. Hadapsar has the cheapest entry on either list, with 1 BHK homes below ₹50 Lacs. Kharadi has far more choice, from 2 BHK homes around ₹1 Cr to luxury apartments above ₹4 Cr.</p>
+
+<h2>New projects in Hadapsar</h2>
+<p>${h.link(221)} on the Hadapsar–Fursungi side is the lowest-priced, with 1 and 2 BHK homes from ₹45 Lacs. ${h.link(210)} in Handewadi offers 2 and 3 BHK homes from ₹66 Lacs, and ${h.link(759)} by Dosti starts just under ₹1 Cr. ${h.link(114)} is a 2 BHK project nearing possession. At the top end, ${h.link(518)} by Kumar World offers 3 and 3.5 BHK homes, and ${h.link(93)} has large 3.5 BHK homes listed as ready for possession.</p>
+${h.gallery([221, 210, 759, 114, 518, 93])}
+${h.table([221, 210, 759, 114, 518, 93], 'New home projects in Hadapsar')}
+<p>Next door, ${h.link(47)} in Magarpatta offers 2 and 3 BHK homes from ₹1.25 Cr.</p>
+
+<h2>New projects in Kharadi</h2>
+<p>Kharadi’s more affordable homes are mostly in Upper Kharadi, towards Wagholi: ${h.link(100)}, ${h.link(316)}, ${h.link(265)}, ${h.link(99)} and ${h.link(272)} start between about ₹80 Lacs and ₹1.05 Cr. Closer to the IT parks, ${h.link(208)}, ${h.link(21)} and ${h.link(135)} start around ₹1.1 Cr to ₹1.3 Cr.</p>
+${h.gallery([100, 316, 265, 208, 92, 184])}
+${h.table([100, 316, 265, 272, 99, 89, 135, 21, 208], 'Kharadi: projects with 2 BHK homes')}
+<p>For 3 BHK and larger, see ${h.link(184)}, ${h.link(92)}, ${h.link(226)} and ${h.link(87)}, and at the luxury end ${h.link(81)}, ${h.link(98)} and ${h.link(97)}. Our <a href="/blog/new-projects-in-kharadi-pune">Kharadi guide</a> covers them all.</p>
+${h.table([184, 92, 226, 87, 81, 98], 'Kharadi: 3 BHK and larger')}
+
+<h2>Which one suits you?</h2>
+<div class="table-scroll"><table>
+<caption>Hadapsar or Kharadi: a quick guide</caption>
+<thead><tr><th>If you…</th><th>Look first in</th></tr></thead>
+<tbody>
+<tr><td>Want a new home under ₹70 Lacs</td><td>Hadapsar</td></tr>
+<tr><td>Work at Magarpatta, Amanora or along Solapur Road</td><td>Hadapsar</td></tr>
+<tr><td>Work at EON IT Park, the World Trade Center or on Nagar Road</td><td>Kharadi</td></tr>
+<tr><td>Want the widest choice of new 3 and 4 BHK projects</td><td>Kharadi</td></tr>
+<tr><td>Want a ready or nearly ready home</td><td>Hadapsar: Marvel Bounty 2 and Wadhwa Solitaire</td></tr>
+<tr><td>Travel often to the airport</td><td>Kharadi</td></tr>
+</tbody></table></div>
+<p>Solapur Road in Hadapsar and Nagar Road in Kharadi both slow down badly at peak hours, so a short distance on the map can be a long drive. Drive the route at your commute time before you decide. If you are torn between the two, also look at Mundhwa between them: see <a href="/blog/kharadi-vs-mundhwa-pune">Kharadi vs Mundhwa</a>.</p>
+
+<h2>Checks that apply in both</h2>
+<ol>
+  <li><strong>Verify the MahaRERA registration</strong> and the declared completion date for your tower. See <a href="/blog/how-to-check-maharera-registration-number">how to check a MahaRERA number</a>.</li>
+  <li><strong>Check who supplies water.</strong> Parts of Upper Kharadi and outer Hadapsar (towards Fursungi and Handewadi) are newer areas; ask how the project is served today and after possession.</li>
+  <li><strong>Compare on carpet area</strong> and add <a href="/blog/stamp-duty-registration-charges-pune">stamp duty</a>, <a href="/blog/gst-on-flats-under-construction-ready-to-move">GST</a> and parking to the price.</li>
+  <li><strong>For a ready home</strong>, ask for the occupancy certificate. Our <a href="/blog/occupancy-certificate-oc-completion-certificate-pune">OC and CC guide</a> explains what to check.</li>
+</ol>
+
+<h2>FAQs: Hadapsar vs Kharadi</h2>
+<h3>Is Hadapsar or Kharadi cheaper?</h3>
+<p>Among projects on our map, the lowest starting price is ${lakh(hd.lo)} in Hadapsar and ${lakh(k.lo)} in Kharadi, and the median starting prices are ${lakh(hd.med)} and ${lakh(k.med)}. Compare cost sheets for the same home size before you decide.</p>
+<h3>Which has more new projects?</h3>
+<p>${k.homes.length >= hd.homes.length ? 'Kharadi' : 'Hadapsar'}: ${k.homes.length} home projects on our map in Kharadi against ${hd.homes.length} in Hadapsar.</p>
+<h3>Are Hadapsar and Kharadi in PMC?</h3>
+<p>Both are within the Pune Municipal Corporation, though some projects on their edges (towards Fursungi or Wagholi) fall in areas that joined PMC recently or are under PMRDA. Ask the developer which authority approved the plans and collects property tax for your project.</p>
+<h3>Where can I see them on a map?</h3>
+<p>Open the <a href="/map">live map</a> and zoom into East Pune, or browse the ${h.loc('Hadapsar', 'Hadapsar')} and ${h.loc('Kharadi', 'Kharadi')} pages. To compare more areas, see <a href="/blog/new-projects-in-east-pune-hadapsar-viman-nagar-lohegaon">new projects in East Pune</a> and <a href="/blog/flat-prices-in-pune-by-locality-and-bhk">flat prices in Pune by locality</a>.</p>
+
+<blockquote>All figures are computed from the projects listed on Mappingg when this guide was updated (December 2026): developers’ listed starting prices, configurations and declared possession dates. They change often and are not an offer. Confirm the price, carpet area and dates with the developer and on MahaRERA before you book.</blockquote>
+`,
+  };
+}
+
 const PHOTO_DIR = path.resolve('migration/blog-photos');
 const CREDITS = JSON.parse(await readFile(path.join(PHOTO_DIR, 'credits.json'), 'utf8'));
 
@@ -4052,6 +4224,8 @@ const PHOTO_POSITION = {
   'hinjewadi-vs-wakad-pune': 'bottom',
   'baner-vs-balewadi-pune': 'bottom',
   'kalyan-vs-dombivli': 'centre',
+  'thane-vs-kalyan': 'centre',
+  'hadapsar-vs-kharadi-pune': 'centre',
 };
 
 /** CC licences require attribution and a note that the photo was changed. */
@@ -4149,6 +4323,8 @@ async function main() {
     () => hinjewadiVsWakadArticle(h),
     () => banerVsBalewadiArticle(h),
     () => kalyanVsDombivliArticle(h),
+    () => thaneVsKalyanArticle(h),
+    () => hadapsarVsKharadiArticle(h),
   ];
   let articles = [];
   for (const build of builders) {

@@ -366,5 +366,21 @@
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
     "source": "https://commons.wikimedia.org/wiki/File:Kala_Talao_1.jpg"
+  },
+  "thane-vs-kalyan": {
+    "file": "thane-vs-kalyan.jpg",
+    "title": "Thane city, from Yeoor Hills (48557020151)",
+    "author": "Dinesh Valke from Thane, India",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Thane_city,_from_Yeoor_Hills_(48557020151).jpg"
+  },
+  "hadapsar-vs-kharadi-pune": {
+    "file": "hadapsar-vs-kharadi-pune.jpg",
+    "title": "Magarpatta Residential Zone (2)",
+    "author": "Samreenshaikh",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Magarpatta_Residential_Zone_(2).JPG"
   }
 }
