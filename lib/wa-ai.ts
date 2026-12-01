@@ -382,7 +382,7 @@ export async function draftReply(phone: string, live = false): Promise<string | 
  */
 export async function autoReply(phone: string): Promise<void> {
   const chat = await getChat(phone);
-  if (!chat || chat.auto_reply === false) return;
+  if (!chat || chat.auto_reply !== true) return; // off unless the team switched it on for this chat
   // No ANTHROPIC_API_KEY: the free guided bot answers instead (name → mobile → email → lead, then configuration → location → sq ft → possession → budget → project cards → thank-you).
   if (!aiConfigured()) { const { botReply } = await import('./wa-bot'); await botReply(phone); return; }
   const before = chat.last_in_at;
@@ -399,7 +399,7 @@ export async function autoReply(phone: string): Promise<void> {
   if (!text) return;
   // Project cards sent while drafting are logged as 'ai', so only a newer customer message or a staff reply stops it.
   const now = await getChat(phone);
-  if (!now || now.auto_reply === false || now.last_in_at !== before || now.last_author === 'staff') return;
+  if (!now || now.auto_reply !== true || now.last_in_at !== before || now.last_author === 'staff') return;
   await whatsappText(phone, text, 'ai');
   // All questions answered in this turn: the matching projects and the thank-you.
   try { await finishEnquiry(phone); } catch (e) { console.error('[wa-ai] sending the matches failed', (e as Error).message); }
