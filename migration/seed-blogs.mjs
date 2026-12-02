@@ -4207,6 +4207,162 @@ ${h.table([184, 92, 226, 87, 81, 98], 'Kharadi: 3 BHK and larger')}
   };
 }
 
+function wakadVsTathawadeArticle(h) {
+  const w = localityStats(h, 'Wakad');
+  const t = localityStats(h, 'Tathawade');
+  const lowerMedian = cheaper(w, t, (s) => s.med);
+  const lowerRate = cheaper(w, t, (s) => s.rate);
+
+  return {
+    slug: 'wakad-vs-tathawade-pune',
+    title: 'Wakad vs Tathawade (2026): Flat Prices, BHK Options & Which to Choose',
+    seo_title: 'Wakad vs Tathawade: Flat Prices & Projects Compared',
+    seo_description:
+      `Wakad vs Tathawade compared from live data: ${w.homes.length} vs ${t.homes.length} home projects, starting prices from ${lakh(w.lo)} and ${lakh(t.lo)}, 1, 2, 3 & 4 BHK options, ₹/sq ft and possession years.`,
+    excerpt:
+      'Wakad and Tathawade are next-door neighbours on the Hinjewadi side of the Pune bypass. We compared every home project on our map in both, on price, home sizes, possession and developers, to help you choose.',
+    tags: ['Wakad', 'Tathawade', 'Pune', 'Locality Comparison', 'PCMC'],
+    cover: {
+      theme: 'morning',
+      kicker: 'Locality comparison',
+      lines: ['Wakad', 'vs Tathawade', 'Which to Buy In?'],
+      stats: [[`${w.homes.length} vs ${t.homes.length}`, 'home projects'], [`${lakh(w.med)} / ${lakh(t.med)}`, 'median start'], ['Near Hinjewadi', 'side by side']],
+    },
+    content: `
+<p><strong>Wakad or Tathawade?</strong> Both are popular with people who work in the Hinjewadi IT parks, and both are in the Pimpri-Chinchwad Municipal Corporation (PCMC) area along the Mumbai–Bengaluru highway (the Pune bypass). Wakad is the more established of the two, with a busy main road, malls and schools already in place. Tathawade, just to the north-west next to Punawale and Ravet, is newer and still filling in, which shows in its lower entry prices.</p>
+<p>To compare them, we took every home project we track in both on the <a href="/cities/pune">Mappingg Pune map</a>: ${w.homes.length} in ${h.loc('Wakad')} and ${t.homes.length} in ${h.loc('Tathawade')}. The figures below are worked out from those projects’ listed details.</p>
+
+<h2>Wakad vs Tathawade at a glance</h2>
+${versusTable(w, t, 'Wakad vs Tathawade: new home projects on Mappingg')}
+<p>${lowerMedian ? `On median starting price, <strong>${lowerMedian}</strong> is the cheaper of the two today` : 'Median starting prices are close in the two localities'}${lowerRate ? `, and on the rough price per sq ft, <strong>${lowerRate}</strong> comes out lower` : ''}. Tathawade has the cheapest new homes on either list, with 1 BHK homes from about ₹31 Lacs. Most projects in both start with a 2 BHK at about ₹90 Lacs to ₹1.3 Cr, and Wakad has more choice at the top end.</p>
+
+<h2>New projects in Wakad</h2>
+<p>Kohinoor has two projects in Downtown Wakad: ${h.link(270)}, with 2 and 3 BHK homes and duplexes from ₹92 Lacs, and ${h.link(271)}, with 2 and 3 BHK homes from ₹1.2 Cr. ${h.link(280)} by Rohan Builders offers 2, 3 and 4 BHK homes from about ₹87 Lacs. For larger homes, ${h.link(246)} has 3 and 4 BHK homes from ₹1.3 Cr, and ${h.link(117)} goes from 3 BHK to penthouses, starting at ₹2.11 Cr.</p>
+${h.gallery([117])}
+${h.table([280, 270, 271, 246, 117], 'New home projects in Wakad')}
+<p>${h.link(320)} by Krisala lists studio (1 RK) homes from ₹35 Lacs, with an August 2025 completion date, so ask the developer for the current status.</p>
+
+<h2>New projects in Tathawade</h2>
+<p>Rohan Builders has the cheapest options here: ${h.link(287)}, with 1 and 2 BHK homes from about ₹31 Lacs, and ${h.link(285)}, with everything from 1 to 4 BHK from about ₹71 Lacs. Krisala has ${h.link(202)} and ${h.link(329)}, both starting at about ₹93 Lacs. ${h.link(231)} (2 to 4 BHK from ₹96 Lacs) and ${h.link(232)} (2 and 3 BHK from ₹1.3 Cr) both declare completion in December 2026, so they are the closest to possession on either list.</p>
+${h.gallery([202])}
+${h.table([287, 285, 202, 329, 231, 232], 'New home projects in Tathawade')}
+
+<h2>Which one suits you?</h2>
+<div class="table-scroll"><table>
+<caption>Wakad or Tathawade: a quick guide</caption>
+<thead><tr><th>If you…</th><th>Look first in</th></tr></thead>
+<tbody>
+<tr><td>Want a new home under ₹75 Lacs</td><td>Tathawade</td></tr>
+<tr><td>Want a home that should be ready soonest</td><td>Tathawade: Austin Yana and Harivishva Skyfinia declare December 2026</td></tr>
+<tr><td>Want an established area with shops, schools and hospitals already around</td><td>Wakad</td></tr>
+<tr><td>Want a large 4 BHK or a penthouse</td><td>Wakad, for Lodha Altero and Highness</td></tr>
+<tr><td>Work in Hinjewadi Phase 1</td><td>Either: both are a short drive</td></tr>
+<tr><td>Also travel often into Pune city or to Baner</td><td>Wakad</td></tr>
+</tbody></table></div>
+<p>The roads around the Wakad and Tathawade junctions with the bypass are busy at peak hours, so drive your daily route at your commute time before you decide. Pune Metro Line 3 (Hinjewadi–Shivajinagar) is being built by PMRDA with a stop planned at Wakad; check its current status on the PMRDA website rather than relying on a brochure’s promise. Comparing with Hinjewadi too? See <a href="/blog/hinjewadi-vs-wakad-pune">Hinjewadi vs Wakad</a>.</p>
+
+<h2>Checks that apply in both</h2>
+<ol>
+  <li><strong>Verify the MahaRERA registration</strong> and the declared completion date for your tower. See <a href="/blog/how-to-check-maharera-registration-number">how to check a MahaRERA number</a>.</li>
+  <li><strong>Compare on carpet area.</strong> A 2 BHK in these projects ranges from about 700 to 800 sq ft or more. Our <a href="/blog/carpet-area-vs-built-up-vs-super-built-up-area">carpet vs built-up area guide</a> explains how to compare.</li>
+  <li><strong>Ask about water supply</strong> and how the project is served by PCMC today and after possession.</li>
+  <li><strong>Work out the full cost</strong>, including <a href="/blog/stamp-duty-registration-charges-pune">stamp duty</a>, <a href="/blog/gst-on-flats-under-construction-ready-to-move">GST</a> and parking, and check your <a href="/blog/home-loan-emi-eligibility-pune">home loan EMI and eligibility</a>.</li>
+</ol>
+
+<h2>FAQs: Wakad vs Tathawade</h2>
+<h3>Is Wakad or Tathawade cheaper?</h3>
+<p>Among projects on our map, the lowest starting price is ${lakh(w.lo)} in Wakad and ${lakh(t.lo)} in Tathawade, and the median starting prices are ${lakh(w.med)} and ${lakh(t.med)}. Compare cost sheets for the same carpet area before you decide.</p>
+<h3>Which has more new projects?</h3>
+<p>${w.homes.length === t.homes.length ? `They are level: ${w.homes.length} home projects on our map in each` : `${w.homes.length > t.homes.length ? 'Wakad' : 'Tathawade'}: ${w.homes.length} home projects on our map in Wakad against ${t.homes.length} in Tathawade`}.</p>
+<h3>Are Wakad and Tathawade in PCMC?</h3>
+<p>Yes, both are in the Pimpri-Chinchwad Municipal Corporation area, not in PMC. Ask the developer which authority approved the plans and collects property tax for your project.</p>
+<h3>Where can I see them on a map?</h3>
+<p>Open the <a href="/map">live map</a>, or browse the ${h.loc('Wakad', 'Wakad')} and ${h.loc('Tathawade', 'Tathawade')} pages. For the wider area, see <a href="/blog/new-projects-in-pimpri-chinchwad-pcmc">new projects in Pimpri-Chinchwad</a> and <a href="/blog/flat-prices-in-pune-by-locality-and-bhk">flat prices in Pune by locality</a>.</p>
+
+<blockquote>All figures are computed from the projects listed on Mappingg when this guide was updated (December 2026): developers’ listed starting prices, configurations and declared possession dates. They change often and are not an offer. Confirm the price, carpet area and dates with the developer and on MahaRERA before you book.</blockquote>
+`,
+  };
+}
+
+function palavaVsDombivliArticle(h) {
+  // #923 Lodha Quality Homes is in Taloja, only tagged "Palava".
+  const p = localityStats(h, 'Palava', [923]);
+  const d = localityStats(h, 'Dombivli');
+  const lowerMedian = cheaper(p, d, (s) => s.med);
+  const lowerRate = cheaper(p, d, (s) => s.rate);
+
+  return {
+    slug: 'palava-vs-dombivli',
+    title: 'Palava vs Dombivli (2026): Flat Prices, Ready Homes & Which to Choose',
+    seo_title: 'Palava vs Dombivli: Flat Prices & Projects Compared',
+    seo_description:
+      `Palava vs Dombivli compared from live data: ${p.homes.length} vs ${d.homes.length} home projects, starting prices from ${lakh(p.lo)} and ${lakh(d.lo)}, 1, 2 & 3 BHK options, ready homes and possession years.`,
+    excerpt:
+      'Palava is one developer’s planned township; Dombivli is an old railway town next door. We compared every home project on our map in both, on price, home sizes, ready homes and developers, to help you choose.',
+    tags: ['Palava', 'Dombivli', 'Mumbai', 'Thane', 'Locality Comparison'],
+    cover: {
+      theme: 'forest',
+      kicker: 'Locality comparison',
+      lines: ['Palava', 'vs Dombivli', 'Which to Buy In?'],
+      stats: [[`${p.homes.length} vs ${d.homes.length}`, 'home projects'], [`${lakh(p.lo)} / ${lakh(d.lo)}`, 'lowest start'], [`${p.ready} ready`, 'in Palava']],
+      tagline: 'Pune & Mumbai’s live real-estate map',
+    },
+    content: `
+<p><strong>Palava or Dombivli?</strong> They sit side by side in Thane district, but they are very different places to live. Palava is a large planned township on the Kalyan–Shil Road built by one developer, Lodha, with its own parks, schools, clubhouses and shops. Dombivli is an established town on the Central Railway suburban line, with projects by several developers close to the station and its markets.</p>
+<p>To compare them, we took every home project we track in both on the <a href="/cities/mumbai">Mappingg map of Mumbai</a>: ${p.homes.length} in ${h.loc('Palava')} and ${d.homes.length} in ${h.loc('Dombivli')}. The figures below are worked out from those projects’ listed details; villa and plot projects are listed separately below.</p>
+
+<h2>Palava vs Dombivli at a glance</h2>
+${versusTable(p, d, 'Palava vs Dombivli: new home projects on Mappingg')}
+<p>${lowerMedian ? `On median starting price, <strong>${lowerMedian}</strong> is the cheaper of the two today` : 'Median starting prices are close in the two localities'}${lowerRate ? `, and on the rough price per sq ft, <strong>${lowerRate}</strong> comes out lower` : ''}. Dombivli has the lowest entry price, with 1 BHK homes from ₹35 Lacs. Palava’s big advantage is homes you can move into now: ${p.ready} of its ${p.homes.length} projects on our map are listed as ready to move.</p>
+
+<h2>New projects in Palava</h2>
+<p>The most affordable ready homes are in ${h.link(924)} and ${h.link(926)}, with 1, 2 and 3 BHK homes from about ₹52 Lacs, and ${h.link(928)}, with 2 and 2.5 BHK homes from about ₹79 Lacs. Under construction, ${h.link(927)} offers 2 to 4 BHK homes from ₹92 Lacs, and ${h.link(739)} has 3 BHK homes from ₹98 Lacs, with some towers already ready. At the top end are ${h.link(147)} (3 to 4.5 BHK from ₹2.4 Cr), ${h.link(925)} (ready 3 BHK homes and penthouses from ₹3.5 Cr) and ${h.link(149)} (4 and 5 BHK from ₹7 Cr).</p>
+${h.gallery([149, 147, 148], 'Thane')}
+${h.table([924, 926, 928, 927, 739, 147, 925, 149], 'New home projects in Palava')}
+<p>For villas and plots, see ${h.link(148)} and ${h.link(929)}. For offices and shops, ${h.link(931)} and ${h.link(933)} are on our map.</p>
+
+<h2>New projects in Dombivli</h2>
+<p>${h.link(153)} has the lowest starting price on our map in either place, with 1 and 2 BHK homes from ₹35 Lacs, though its declared completion is December 2031. ${h.link(192)} lists 2 BHK homes as ready for possession from ₹47.5 Lacs. ${h.link(152)} by Rustomjee and ${h.link(155)} offer 1 to 3 BHK homes due in 2028, and Lodha has ${h.link(180)}, due in October 2026, and ${h.link(930)} for larger 2 and 3 BHK homes.</p>
+${h.gallery([153, 192, 152, 155, 180], 'Thane')}
+${h.table([153, 192, 152, 155, 180, 930], 'New home projects in Dombivli')}
+
+<h2>Which one suits you?</h2>
+<div class="table-scroll"><table>
+<caption>Palava or Dombivli: a quick guide</caption>
+<thead><tr><th>If you…</th><th>Look first in</th></tr></thead>
+<tbody>
+<tr><td>Want the lowest possible price for a new 1 or 2 BHK</td><td>Dombivli</td></tr>
+<tr><td>Want to move in now, without waiting for construction</td><td>Palava, which has several ready projects</td></tr>
+<tr><td>Want a gated township with parks, schools and a clubhouse inside</td><td>Palava</td></tr>
+<tr><td>Want to walk to a suburban railway station</td><td>Dombivli</td></tr>
+<tr><td>Want a choice of developers</td><td>Dombivli: every Palava project on our map is by Lodha</td></tr>
+<tr><td>Want a villa, a plot or a 4–5 BHK</td><td>Palava</td></tr>
+</tbody></table></div>
+<p>Most of Palava is a drive or bus ride from the nearest station, while Dombivli projects can be close to it, so time your commute from the exact tower. Inside a township, maintenance charges cover a lot of shared facilities; ask for the current rate per sq ft. Kalyan, on Dombivli’s other side, is compared in <a href="/blog/kalyan-vs-dombivli">Kalyan vs Dombivli</a>.</p>
+
+<h2>Checks that apply in both</h2>
+<ol>
+  <li><strong>Verify the MahaRERA registration</strong> for your exact tower and phase. Palava has many separate registrations with different completion dates. See <a href="/blog/how-to-check-maharera-registration-number">how to check a MahaRERA number</a>.</li>
+  <li><strong>For a ready home</strong>, ask for the occupancy certificate. Our <a href="/blog/occupancy-certificate-oc-completion-certificate-pune">OC and CC guide</a> explains what to check.</li>
+  <li><strong>Compare on carpet area.</strong> At these budgets, a 1 BHK can be anywhere from about 420 to 520 sq ft. Our <a href="/blog/carpet-area-vs-built-up-vs-super-built-up-area">carpet vs built-up area guide</a> explains how to compare.</li>
+  <li><strong>Work out the full cost</strong>, including stamp duty, registration, <a href="/blog/gst-on-flats-under-construction-ready-to-move">GST</a>, maintenance and parking, and see our <a href="/blog/maintenance-charges-sinking-fund-society-handover-pune">guide to maintenance charges</a>.</li>
+</ol>
+
+<h2>FAQs: Palava vs Dombivli</h2>
+<h3>Is Palava or Dombivli cheaper?</h3>
+<p>Among projects on our map, the lowest starting price is ${lakh(p.lo)} in Palava and ${lakh(d.lo)} in Dombivli, and the median starting prices are ${lakh(p.med)} and ${lakh(d.med)}. Compare cost sheets for the same carpet area before you decide.</p>
+<h3>Which has more ready-to-move homes?</h3>
+<p>Palava: ${p.ready} of its ${p.homes.length} home projects on our map are listed as ready to move, against ${d.ready} in Dombivli. Kohinoor Highland in Dombivli also lists ready possession.</p>
+<h3>Who builds in Palava?</h3>
+<p>Palava is a township developed by Lodha, and every Palava project on our map is a Lodha project. Dombivli has projects by ${d.devs} developers on our map.</p>
+<h3>Where can I see them on a map?</h3>
+<p>Open the <a href="/map">live map</a>, or browse the ${h.loc('Palava', 'Palava')} and ${h.loc('Dombivli', 'Dombivli')} pages. For the wider area, see <a href="/blog/new-projects-in-kalyan-dombivli-palava-thane">new projects in Kalyan, Dombivli, Palava and Thane</a> and <a href="/blog/flats-in-mumbai-thane-navi-mumbai-by-bhk-and-budget">flats in Mumbai, Thane and Navi Mumbai by BHK and budget</a>.</p>
+
+<blockquote>All figures are computed from the projects listed on Mappingg when this guide was updated (December 2026): developers’ listed starting prices, configurations and declared possession dates. They change often and are not an offer. Confirm the price, carpet area and dates with the developer and on MahaRERA before you book.</blockquote>
+`,
+  };
+}
+
 const PHOTO_DIR = path.resolve('migration/blog-photos');
 const CREDITS = JSON.parse(await readFile(path.join(PHOTO_DIR, 'credits.json'), 'utf8'));
 
@@ -4226,6 +4382,8 @@ const PHOTO_POSITION = {
   'kalyan-vs-dombivli': 'centre',
   'thane-vs-kalyan': 'centre',
   'hadapsar-vs-kharadi-pune': 'centre',
+  'wakad-vs-tathawade-pune': 'centre',
+  'palava-vs-dombivli': 'centre',
 };
 
 /** CC licences require attribution and a note that the photo was changed. */
@@ -4325,6 +4483,8 @@ async function main() {
     () => kalyanVsDombivliArticle(h),
     () => thaneVsKalyanArticle(h),
     () => hadapsarVsKharadiArticle(h),
+    () => wakadVsTathawadeArticle(h),
+    () => palavaVsDombivliArticle(h),
   ];
   let articles = [];
   for (const build of builders) {

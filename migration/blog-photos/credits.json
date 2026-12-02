@@ -382,5 +382,21 @@
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
     "source": "https://commons.wikimedia.org/wiki/File:Magarpatta_Residential_Zone_(2).JPG"
+  },
+  "wakad-vs-tathawade-pune": {
+    "file": "wakad-vs-tathawade-pune.jpg",
+    "title": "Pune bypass Soham Pablo",
+    "author": "Soham Banerjee from Pune, india",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pune_bypass_Soham_Pablo.jpg"
+  },
+  "palava-vs-dombivli": {
+    "file": "palava-vs-dombivli.jpg",
+    "title": "Palava with Cycle",
+    "author": "Otherrahul",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Palava_with_Cycle.jpg"
   }
 }

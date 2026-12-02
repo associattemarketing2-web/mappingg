@@ -60,6 +60,8 @@ const PHOTOS = {
   'kalyan-vs-dombivli': 'Kala Talao 1.jpg',
   'thane-vs-kalyan': 'Thane city, from Yeoor Hills (48557020151).jpg',
   'hadapsar-vs-kharadi-pune': 'Magarpatta Residential Zone (2).JPG',
+  'wakad-vs-tathawade-pune': 'Pune bypass Soham Pablo.jpg',
+  'palava-vs-dombivli': 'Palava with Cycle.jpg',
 };
 
 const OUT = path.resolve('migration/blog-photos');
