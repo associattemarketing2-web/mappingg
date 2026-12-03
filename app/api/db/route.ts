@@ -270,7 +270,10 @@ async function handle(op: DbOp, devEditorView = false, ip = '', visitor = ip, pa
   // Cache only shared, non-personalised reads of public tables. A developer's
   // owner-scoped pins are personal, so they are never publicly cached.
   if (op.action === 'select' && PUBLIC_TABLES.has(op.table) && !staff && !scopedPins) {
-    res.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
+    // A day of stale-while-revalidate: after a quiet hour the CDN still answers at once
+    // with the last copy and refreshes it in the background, instead of a ~5 s cold
+    // database read for whoever opens the map first.
+    res.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');
   } else {
     res.headers.set('Cache-Control', 'private, no-store');
   }
