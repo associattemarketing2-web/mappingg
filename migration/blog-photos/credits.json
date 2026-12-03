@@ -366,5 +366,37 @@
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
     "source": "https://commons.wikimedia.org/wiki/File:Kala_Talao_1.jpg"
+  },
+  "thane-vs-kalyan": {
+    "file": "thane-vs-kalyan.jpg",
+    "title": "Thane city, from Yeoor Hills (48557020151)",
+    "author": "Dinesh Valke from Thane, India",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Thane_city,_from_Yeoor_Hills_(48557020151).jpg"
+  },
+  "hadapsar-vs-kharadi-pune": {
+    "file": "hadapsar-vs-kharadi-pune.jpg",
+    "title": "Magarpatta Residential Zone (2)",
+    "author": "Samreenshaikh",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Magarpatta_Residential_Zone_(2).JPG"
+  },
+  "wakad-vs-tathawade-pune": {
+    "file": "wakad-vs-tathawade-pune.jpg",
+    "title": "Pune bypass Soham Pablo",
+    "author": "Soham Banerjee from Pune, india",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pune_bypass_Soham_Pablo.jpg"
+  },
+  "palava-vs-dombivli": {
+    "file": "palava-vs-dombivli.jpg",
+    "title": "Palava with Cycle",
+    "author": "Otherrahul",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Palava_with_Cycle.jpg"
   }
 }
