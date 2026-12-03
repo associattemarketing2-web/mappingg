@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getCurrentUser, getStaffUser } from '@/lib/auth';
+import { getCurrentUser, getStaffUser, SUPER_ADMIN_ONLY } from '@/lib/auth';
 import { hasPermission, type Permission } from '@/lib/staff';
 import { runDbOp, type DbOp } from '@/lib/db-engine';
 import { withMediaUrls } from '@/lib/pin-media';
@@ -139,6 +139,25 @@ async function handle(op: DbOp, devEditorView = false, ip = '', visitor = ip, pa
     const need = permissionFor(op);
     if (need && !(await hasPermission(need))) {
       return NextResponse.json({ data: null, error: { message: 'You do not have access to this section.' } }, { status: 403 });
+    }
+    // Projects go public and get deleted only by the super admin. Employees with map
+    // access may still edit existing pins, but can't add one (developers and channel
+    // partners add projects, for approval), publish one, or delete one.
+    if (op.table === 'pins' && staff.role !== 'admin') {
+      const rows = (Array.isArray(op.values) ? op.values : op.values ? [op.values] : []) as Record<string, unknown>[];
+      // The editor sends `hidden: false` with every save of a public pin; that is only
+      // publishing when one of the pins it hits is not public (hidden / in review) yet.
+      let publishes = false;
+      if (op.action === 'update' && rows.some((v) => v.hidden === false || v.pending_review === false || v.rejected === false)) {
+        const q: Record<string, unknown> = {};
+        for (const f of op.filters || []) q[f.col] = f.op === 'eq' ? f.val : { $in: f.vals };
+        publishes = !!(await (await getDb()).collection('pins').findOne(
+          { ...q, $or: [{ hidden: true }, { pending_review: true }, { rejected: true }] }, { projection: { id: 1 } },
+        ));
+      }
+      if (op.action === 'insert' || op.action === 'upsert' || op.action === 'delete' || publishes) {
+        return NextResponse.json({ data: null, error: { message: SUPER_ADMIN_ONLY } }, { status: 403 });
+      }
     }
   }
   // The one write open to anonymous visitors is a map enquiry (leads insert) —

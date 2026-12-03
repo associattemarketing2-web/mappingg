@@ -128,6 +128,15 @@ export async function getStaffUser(): Promise<SessionUser | null> {
   return user && isStaffRole(user.role) ? user : null;
 }
 
+/** The current session only if it is the super admin (owner, role 'admin'). Only the
+ *  super admin may make a project public or delete one — employees, developers and
+ *  channel partners send theirs for approval. */
+export async function getSuperAdmin(): Promise<SessionUser | null> {
+  const user = await getCurrentUser();
+  return user && user.role === 'admin' ? user : null;
+}
+export const SUPER_ADMIN_ONLY = 'Only the super admin can publish or delete projects.';
+
 /** Where a signed-in user lands: staff → super-admin; everyone else → their own
  *  role dashboard at a consistent /dashboard/<role> URL. */
 export function homePathFor(role?: string): string {

@@ -142,7 +142,7 @@ export async function GET(req: NextRequest) {
   // Who added each project.
   const ownerIds = [...new Set(rows.map((r) => r.owner_user_id).filter(Boolean))];
   const owners = ownerIds.length
-    ? await db.collection('users').find({ id: { $in: ownerIds } }, { projection: { id: 1, name: 1, email: 1, mobile: 1, profile: 1 } }).toArray()
+    ? await db.collection('users').find({ id: { $in: ownerIds } }, { projection: { id: 1, name: 1, email: 1, mobile: 1, profile: 1, role: 1 } }).toArray()
     : [];
   const byId = new Map(owners.map((o) => [String(o.id), o]));
 
@@ -161,8 +161,8 @@ export async function GET(req: NextRequest) {
       live_while_review: !!stagedChanges(p),
       admin_edited_at: String(p.admin_edited_at || ''), admin_edited_by: String(p.admin_edited_by || ''),
       owner: o
-        ? { id: String(o.id), name: String(o.name || ''), email: String(o.email || ''), mobile: String(o.mobile || ''), company: String((o.profile as Record<string, string> | undefined)?.company || '') }
-        : { id: String(p.owner_user_id || ''), name: '', email: '', mobile: '', company: '' },
+        ? { id: String(o.id), name: String(o.name || ''), email: String(o.email || ''), mobile: String(o.mobile || ''), company: String((o.profile as Record<string, string> | undefined)?.company || (o.profile as Record<string, string> | undefined)?.agency || ''), role: String(o.role || 'developer') }
+        : { id: String(p.owner_user_id || ''), name: '', email: '', mobile: '', company: '', role: '' },
       created_at: String(p.created_at || ''), updated_at: String(p.updated_at || ''),
       reviewed_at: String(p.reviewed_at || ''), reviewed_by: String(p.reviewed_by || ''), review_note: String(p.review_note || ''),
       delete_requested_at: String(p.delete_requested_at || ''),

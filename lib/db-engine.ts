@@ -237,6 +237,13 @@ export interface RunDbOpts {
 export async function runDbOp(op: DbOp, isAuthed: boolean, opts: RunDbOpts = {}): Promise<DbResult> {
   const denied = authorize(op, isAuthed, opts.developerId);
   if (denied) return denied;
+  // An update/delete needs a real filter: with none (or a value that was undefined
+  // and dropped from the JSON, e.g. a pin opened without an id) the WHERE clause
+  // would be TRUE and the write would hit every row of the table.
+  if ((op.action === 'update' || op.action === 'delete') &&
+      (!op.filters?.length || op.filters.some((f) => (f.op === 'eq' ? f.val === undefined || f.val === null || f.val === '' : !f.vals?.length)))) {
+    return err('This item has no id — reload the page and try again', 400);
+  }
 
   const devPins = !!opts.developerId && op.table === 'pins';
   const db = await getDb();

@@ -15,7 +15,7 @@ export interface DevProject {
   state: 'pending' | 'approved' | 'rejected'; edited: boolean; admin_edited_at?: string; admin_edited_by?: string;
   /** An edit of a live project: the map keeps the approved version until it is approved. */
   live_while_review?: boolean;
-  owner: { id: string; name: string; email: string; mobile: string; company: string };
+  owner: { id: string; name: string; email: string; mobile: string; company: string; role?: string };
   created_at: string; updated_at: string; reviewed_at: string; reviewed_by: string; review_note: string;
   /** Set when the developer asked to delete it (they can't delete themselves). */
   delete_requested_at?: string;
@@ -66,6 +66,8 @@ const ago = (d?: string) => {
 };
 const fullDate = (d?: string) => (d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
 const ownerName = (p: DevProject) => p.owner.name || p.owner.email || 'Unknown developer';
+/** Missing projects sent in by channel partners are reviewed here alongside developers'. */
+const cpTag = (p: DevProject) => (p.owner.role === 'agent' ? ' · Channel partner' : '');
 
 export default function DevProjectsPanel({ flash, isOwner, onPendingChange, focus, onFocusDone }: {
   flash: (m: string, e?: boolean) => void;
@@ -384,7 +386,7 @@ export default function DevProjectsPanel({ flash, isOwner, onPendingChange, focu
                     <p className="dp-meta">{[p.configuration, p.price, p.possession && `Possession ${p.possession}`].filter(Boolean).join(' · ')}</p>
                   )}
                   <p className="dp-by">
-                    <i className="fas fa-user" /> Added by <b>{ownerName(p)}</b>{p.owner.company ? ` (${p.owner.company})` : ''}
+                    <i className="fas fa-user" /> Added by <b>{ownerName(p)}</b>{p.owner.company ? ` (${p.owner.company})` : ''}{cpTag(p)}
                     <span title={fullDate(p.created_at)}> · {ago(p.created_at)}</span>
                     {p.edited && <span title={fullDate(p.updated_at)}> · edited {ago(p.updated_at)}</span>}
                   </p>
@@ -446,7 +448,7 @@ export default function DevProjectsPanel({ flash, isOwner, onPendingChange, focu
                 <span className={`dp-state s-${review.state}`}>
                   {review.state === 'pending' ? (review.edited ? 'Edited — waiting approval' : 'New — waiting approval') : review.state === 'approved' ? 'Live on map' : 'Not approved'}
                 </span>
-                <small>Added by <b>{ownerName(review)}</b>{review.owner.company ? ` (${review.owner.company})` : ''} · {fullDate(review.created_at)}</small>
+                <small>Added by <b>{ownerName(review)}</b>{review.owner.company ? ` (${review.owner.company})` : ''}{cpTag(review)} · {fullDate(review.created_at)}</small>
               </div>
               <button className="adm-btn ghost sm" onClick={() => { if (!editing || confirm('Discard your unsaved changes?')) setReview(null); }} aria-label="Close"><i className="fas fa-xmark" /></button>
             </div>

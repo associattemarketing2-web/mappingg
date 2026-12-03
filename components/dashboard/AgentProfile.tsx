@@ -96,6 +96,12 @@ export default function AgentProfile({ account, projects }: { account: AgentAcco
           <i className="fas fa-arrow-right" />
         </a>
 
+        <a className="bp-map-cta" href="/dashboard/agent/projects">
+          <span className="ic"><i className="fas fa-map-pin" /></span>
+          <span><b>Add a missing project</b><small>Know a project that isn&apos;t on the map? Send it — it goes live once the Mappingg team approves it.</small></span>
+          <i className="fas fa-arrow-right" />
+        </a>
+
         {account.can_add_land && (
           <a className="bp-map-cta" href="/dashboard/agent/land">
             <span className="ic"><i className="fas fa-mountain-sun" /></span>

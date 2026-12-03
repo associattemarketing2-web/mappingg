@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { hasPermission } from '@/lib/staff';
+import { getSuperAdmin, SUPER_ADMIN_ONLY } from '@/lib/auth';
 import { query } from '@/lib/pg';
 import { runDbOp } from '@/lib/db-engine';
 import { liteColumn } from '@/lib/mongo-compat';
@@ -261,6 +262,8 @@ export async function PATCH(req: NextRequest) {
   }
 
   if (values.live === true) {
+    // Making a project public is the super admin's call only.
+    if (!(await getSuperAdmin())) return NextResponse.json({ data: null, error: { message: SUPER_ADMIN_ONLY } }, { status: 403 });
     const { rows } = await query<{ lat: string | null; lng: string | null }>(`SELECT doc->>'lat' AS lat, doc->>'lng' AS lng FROM pins WHERE id = $1`, [id]);
     const lat = Number(rows[0]?.lat), lng = Number(rows[0]?.lng);
     if (!rows[0]) return NextResponse.json({ data: null, error: { message: 'Pin not found' } }, { status: 404 });
@@ -295,6 +298,8 @@ export async function POST(req: NextRequest) {
   if (!(await hasPermission('map'))) {
     return NextResponse.json({ data: null, error: { message: 'Not authorized' } }, { status: 401 });
   }
+  // Merging deletes the other pins — super admin only, like every delete.
+  if (!(await getSuperAdmin())) return NextResponse.json({ data: null, error: { message: SUPER_ADMIN_ONLY } }, { status: 403 });
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const keepId = typeof body?.keep === 'string' ? body.keep : '';
   const others = Array.isArray(body?.merge) ? [...new Set(body!.merge.filter((x): x is string => typeof x === 'string' && x !== keepId))] : [];
@@ -363,6 +368,8 @@ export async function DELETE(req: NextRequest) {
   if (!(await hasPermission('map'))) {
     return NextResponse.json({ data: null, error: { message: 'Not authorized' } }, { status: 401 });
   }
+  // Deleting a project is the super admin's call only.
+  if (!(await getSuperAdmin())) return NextResponse.json({ data: null, error: { message: SUPER_ADMIN_ONLY } }, { status: 403 });
   const id = req.nextUrl.searchParams.get('id') || '';
   if (!id) return NextResponse.json({ data: null, error: { message: 'id is required' } }, { status: 400 });
   const res = await runDbOp({ table: 'pins', action: 'delete', filters: [{ op: 'eq', col: 'id', val: id }] }, true);
