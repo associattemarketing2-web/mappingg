@@ -25,7 +25,7 @@ export async function createManualSubmission(builderId) {
 async function copyMedia(cur) {
   const map = { ...(cur.published_media || {}) };
   const all = [cur.cover_image_path, ...(cur.gallery_paths || []), cur.brochure_path, cur.rera_qr_path,
-    ...(cur.floor_plan_paths || []), cur.payment_plan_path, ...(cur.cp_ladder_paths || []),
+    ...(cur.floor_plan_paths || []), cur.payment_plan_path,
     ...(cur.payment_plans || []).map(r => r && r.image)].filter(Boolean);
   for (const p of all) {
     if (map[p]) continue;
@@ -44,7 +44,8 @@ async function copyMedia(cur) {
     rera_qr_url: cur.rera_qr_path ? map[cur.rera_qr_path] : null,
     floor_plan_urls: (cur.floor_plan_paths || []).map(p => map[p]).filter(Boolean),
     payment_plan_url: cur.payment_plan_path ? map[cur.payment_plan_path] : null,
-    cp_ladder_urls: (cur.cp_ladder_paths || []).map(p => map[p]).filter(Boolean),
+    // (3 Dec 2026: no CP ladder — its box was removed from the form and the map.)
+    cp_ladder_urls: [],
     // Each payment plan's image: its uploaded path → the published link.
     payment_plan_images: Object.fromEntries((cur.payment_plans || []).filter(r => r && r.image && map[r.image]).map(r => [r.image, map[r.image]]))
   };

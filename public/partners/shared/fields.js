@@ -30,7 +30,7 @@ export const OPTIONS = {
 // publish: needed before an admin can publish (mirrors publish_blockers() in SQL)
 // score: counts toward the completeness score
 // notPublic: the Mappingg team can mark it "Not publicly available" (sub.not_public[key] = {at, note}); counts as done
-/** Brochure / floor plan / CP ladder files: PDF, image or Excel / CSV. */
+/** Brochure / floor plan files: PDF, image or Excel / CSV. */
 const DOC_ACCEPT = 'image/*,application/pdf,.pdf,.xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv';
 export const FIELDS = [
   // ----- Builder: Project basics -----
@@ -129,8 +129,7 @@ export const FIELDS = [
   { key: 'payment_plans', label: 'Payment plans', type: 'planrows', audience: 'admin', group: 'media', legacyKey: 'payment_plan_types',
     options: ['Construction Linked Plan (CLP)', '20:80', '10:90', '25x4', '20x5', '10x10'],
     help: 'One row per plan: pick its type, upload its image (e.g. the CLP schedule) and add details if you like. CLP: pay as construction reaches each stage. 20:80 / 10:90: 20% (10%) at booking, the rest at possession. 25x4 / 20x5 / 10x10: 4 × 25%, 5 × 20%, 10 × 10% instalments. A new plan? Choose "Other (new plan)…" and type its name — it is then in the dropdown for every project.' },
-  { key: 'cp_ladder_paths', label: 'CP ladder (up to 10)', type: 'files', accept: DOC_ACCEPT, max: 10, audience: 'admin', group: 'media',
-    help: 'The channel-partner commission ladder — images, PDFs or Excel. Only approved channel partners see it, under Explore more.' },
+  // (3 Dec 2026: the CP ladder box was removed — the map no longer shows a CP Ladder tile.)
   { key: 'rera_qr_path', label: 'RERA QR code', type: 'file', accept: 'image/*', audience: 'builder', group: 'media', score: true, notPublic: true },
   { key: 'media_folder_link', label: 'Media folder link', type: 'url', audience: 'builder', group: 'media',
     help: 'Optional. A Google Drive or Dropbox folder with more images, floor plans or brochures.',
