@@ -107,12 +107,31 @@ test('CP free: the 4th project via "Enquire now" and via the details API is bloc
   assert.notEqual(anon.status, 402);
   // No lead was created for the refused project.
   assert.equal((await pgq(`SELECT count(*)::int n FROM leads WHERE doc->>'pin_id' = 'rp3'`)).rows[0].n, 0);
+
+  // A channel partner's "Know more" is not a lead: it shows under S-admin → Channel partners, not in Leads.
+  const { CP_SOURCE } = await import('../lib/cp-enquiries');
+  assert.equal((await pgq(`SELECT count(*)::int n FROM leads WHERE doc->>'account_id' = $1 AND doc->>'source' = $2`, [CP1.id, CP_SOURCE])).rows[0].n, 3);
+  const again = await call(POST as never, '/api/my/enquire', { method: 'POST', user: CP1, body: { pin_id: 'rp1', consent: { enquiry: true } } });
+  assert.equal(again.body.data.lead, false);
+  assert.equal(again.body.data.partner, true);
+  const ADMIN_LEADS = await import('../app/api/admin/leads/route');
+  const mapLeads = await call(ADMIN_LEADS.GET as never, '/api/admin/leads?source=map', { user: OWNER });
+  assert.equal(mapLeads.status, 200);
+  assert.equal(mapLeads.body.data.filter((l: any) => l.account_id === CP1.id).length, 0);
+  const CPE = await import('../app/api/admin/cp-enquiries/route');
+  assert.equal((await call(CPE.GET as never, '/api/admin/cp-enquiries', { user: CP1 })).status, 401);
+  const cp = await call(CPE.GET as never, '/api/admin/cp-enquiries', { user: OWNER });
+  assert.equal(cp.status, 200);
+  const mine = cp.body.data.filter((r: any) => r.partner.id === CP1.id);
+  assert.deepEqual(mine.map((r: any) => r.project?.id).sort(), ['rp0', 'rp1', 'rp2']);
+  assert.equal(mine.find((r: any) => r.project?.id === 'rp1').clicks, 3);
 });
 
-test('CP brochure download needs Pro; CRM needs a plan; leads are private to each CP', async () => {
+test('CP brochure is view only (no download); CRM needs a plan; leads are private to each CP', async () => {
   const B = await import('../app/api/brochure/[id]/route');
   const LEADS = await import('../app/api/cp/leads/route');
-  assert.equal((await call(B.GET as never, '/api/brochure/rp0?download=1', { user: CP2, params: { id: 'rp0' } })).status, 402);
+  // Brochures are view only for everyone (2 Dec 2026) — no download, whatever the plan.
+  assert.equal((await call(B.GET as never, '/api/brochure/rp0?download=1', { user: CP2, params: { id: 'rp0' } })).status, 403);
   assert.equal((await call(LEADS.POST as never, '/api/cp/leads', { method: 'POST', user: CP2, body: { name: 'Client A' } })).status, 402);
 
   await L.adminActivate({ userId: CP1.id, plan: 'cp_pro', months: 1, reason: 'route test', actor: OWNER.email });

@@ -216,3 +216,9 @@ table.tbl { width: 100%; border-collapse: collapse; }
 @media (max-width: 640px) {
   .rows-row { grid-template-columns: 1fr !important; padding: 10px; border: 1px solid var(--line, #e6e2d8); border-radius: 10px; }
 }
+
+/* "planrows" (Payment plans): type · details · image · remove; stacked on phones. */
+.pp-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto auto !important; align-items: start; }
+.pp-img { display: flex; align-items: center; gap: 6px; min-height: 38px; }
+.pp-img .file-item { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 640px) { .pp-row { grid-template-columns: 1fr !important; } }

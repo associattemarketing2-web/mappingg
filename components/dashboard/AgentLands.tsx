@@ -44,13 +44,13 @@ export default function AgentLands({ name }: { name: string }) {
   }
 
   async function remove(l: LandRow) {
-    if (!confirm(`Delete “${l.title}”? Developers will no longer see it.`)) return;
+    if (!confirm(`Ask the Mappingg team to delete “${l.title}”? It is removed once they approve.`)) return;
     try {
       const r = await fetch(`/api/my/lands?id=${encodeURIComponent(l.id)}`, { method: 'DELETE', credentials: 'same-origin' });
       if (!r.ok) throw new Error();
-      setRows((x) => (x || []).filter((y) => y.id !== l.id));
-      setMsg({ text: 'Land deleted.' });
-    } catch { setMsg({ text: 'Delete failed', err: true }); }
+      setRows((x) => (x || []).map((y) => (y.id === l.id ? { ...y, delete_requested_at: new Date().toISOString() } : y)));
+      setMsg({ text: 'Delete request sent — the Mappingg team will approve it.' });
+    } catch { setMsg({ text: 'Could not send the delete request', err: true }); }
   }
 
   const c = {
@@ -125,13 +125,14 @@ export default function AgentLands({ name }: { name: string }) {
                             <i className={`fas fa-chevron-${open === l.id ? 'up' : 'down'}`} />
                           </button>
                           {l.status === 'rejected' && l.review_note && <p className="land-reject"><i className="fas fa-circle-info" /> {l.review_note}</p>}
+                          {l.delete_requested_at && <p className="land-reject"><i className="fas fa-hourglass-half" /> Delete requested — waiting for the Mappingg team to approve.</p>}
                           {open === l.id && (
                             <div className="land-body">
                               <LandDetails l={l} />
                               {canAdd && (
                                 <div className="adm-actions" style={{ marginTop: 10 }}>
                                   <button type="button" className="adm-btn ghost sm" onClick={() => { setMsg(null); setMode({ kind: 'edit', land: l }); }}><i className="fas fa-pen" /> Edit</button>
-                                  <button type="button" className="adm-btn danger sm" onClick={() => remove(l)}><i className="fas fa-trash" /> Delete</button>
+                                  {!l.delete_requested_at && <button type="button" className="adm-btn danger sm" onClick={() => remove(l)}><i className="fas fa-trash" /> Request delete</button>}
                                 </div>
                               )}
                             </div>

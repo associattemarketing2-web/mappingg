@@ -72,8 +72,20 @@ function withoutBrochureUrl(data: unknown): unknown {
 const INTERNAL_PIN_FIELDS = [
   'source', 'rejected', 'pending_review', 'intake_project_id', 'owner_user_id',
   'assigned_at', 'assigned_by', 'reviewed_at', 'reviewed_by', 'review_note', 'submitted_at',
-  'enriched_at', 'enriched_batch', 'duplicate_of',
+  'enriched_at', 'enriched_batch', 'duplicate_of', 'pending_changes', 'pending_changes_at',
 ];
+// The sourcing manager's contact is for channel partners only (GET /api/sourcing-contact):
+// no pin read hands it out except to staff — not visitors, and not a developer's own pins.
+const SOURCING_PIN_FIELDS = ['sourcing_manager_name', 'sourcing_manager_phone'];
+function withoutSourcingFields(data: unknown): unknown {
+  const strip = (p: unknown) => {
+    if (!p || typeof p !== 'object') return p;
+    const out = { ...(p as Record<string, unknown>) };
+    for (const k of SOURCING_PIN_FIELDS) delete out[k];
+    return out;
+  };
+  return Array.isArray(data) ? data.map(strip) : strip(data);
+}
 function withoutInternalPinFields(data: unknown): unknown {
   const strip = (p: unknown) => {
     if (!p || typeof p !== 'object') return p;
@@ -137,7 +149,13 @@ async function handle(op: DbOp, devEditorView = false, ip = '', visitor = ip, pa
     // Consent is recorded by the server from the visitor's actual choices
     // (lib/consent.ts); the required privacy/enquiry box must be ticked.
     const rows = (Array.isArray(op.values) ? op.values : op.values ? [op.values] : []) as Record<string, unknown>[];
-    const checked = rows.map((v) => mapLeadConsent(v));
+    // One enquiry per request (every form sends one): the per-IP limit counts
+    // requests, so an array of rows would bypass it and flood the CRM and inbox.
+    if (rows.length !== 1) return invalid('one enquiry per request');
+    // The server sets the record's id and time, not the visitor.
+    const { id: _id, created_at: _at, ...row } = rows[0]!;
+    void _id; void _at;
+    const checked = [mapLeadConsent(row)];
     if (!checked.length || checked.some((c) => !c.ok)) {
       return NextResponse.json({ data: null, error: { message: 'Please agree to the Privacy Policy and Terms to continue.' } }, { status: 400 });
     }
@@ -246,6 +264,7 @@ async function handle(op: DbOp, devEditorView = false, ip = '', visitor = ip, pa
   // Workflow-only fields stay with the team (a developer's own scoped reads keep them,
   // so they can follow the review status of their projects).
   if (op.table === 'pins' && op.action === 'select' && !staff && !scopedPins && data) data = withoutInternalPinFields(data);
+  if (op.table === 'pins' && op.action === 'select' && !staff && data) data = withoutSourcingFields(data);
   const res = NextResponse.json({ data, error: result.error }, { status: result.status });
 
   // Cache only shared, non-personalised reads of public tables. A developer's

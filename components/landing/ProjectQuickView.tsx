@@ -206,23 +206,26 @@ export default function ProjectQuickView() {
 
               <section>
                 <h3 className="qv-h3">Explore more</h3>
-                {/* A file we don't have yet is asked for on WhatsApp ("on request"), never faked. */}
+                {/* A file we don't have yet just says "on request" (no link), never faked.
+                    Files are never linked here (no download): they open view-only in the live map's viewer. */}
                 <div className="qv-more">
+                  {/* Payment plan: the plan types the team picked (CLP · 20:80 …) — there is no file. */}
+                  <span className="pay" style={{ cursor: 'default', ...(p.paymentPlanTypes.length ? {} : { opacity: 0.6 }) }}>
+                    <i className="fas fa-file-invoice" aria-hidden="true" /> <span>Payment plan<small> {p.paymentPlanTypes.length ? p.paymentPlanTypes.join(' · ') : 'on request'}</small></span>
+                  </span>
                   {([
-                    ['pay', 'fa-file-invoice', 'Payment plan', p.paymentPlan, 'payment plan'],
-                    ['fp', 'fa-table-cells-large', 'Floor plans', p.floorPlans[0] || '', 'floor plans'],
-                    ['bro', 'fa-image', 'Brochure', p.brochure, 'brochure'],
-                    ['tour', 'fa-street-view', '360° tour', p.tour360, '360° tour'],
-                  ] as const).map(([cls, icon, label, url, what]) => (
-                    <a key={cls} className={cls} target="_blank" rel="noopener"
-                      href={url || `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi, please share the ${what} of ${p.title} (Mappingg).`)}`}>
-                      <i className={`fas ${icon}`} aria-hidden="true" /> <span>{label}{!url && <small> on request</small>}</span> <i className="fas fa-chevron-right" aria-hidden="true" />
+                    ['fp', 'fa-table-cells-large', 'Floor plans', p.floorPlans.length > 0],
+                    ['bro', 'fa-image', 'Brochure', !!p.brochure],
+                  ] as const).map(([cls, icon, label, has]) => has ? (
+                    <a key={cls} className={cls} target="_blank" rel="noopener" href={`/map?pin=${encodeURIComponent(p.pinId)}`}>
+                      <i className={`fas ${icon}`} aria-hidden="true" /> <span>{label}<small> view on the map</small></span> <i className="fas fa-chevron-right" aria-hidden="true" />
                     </a>
+                  ) : (
+                    <span key={cls} className={cls} aria-disabled="true" style={{ opacity: 0.6, cursor: 'default' }}>
+                      <i className={`fas ${icon}`} aria-hidden="true" /> <span>{label}<small> on request</small></span>
+                    </span>
                   ))}
                 </div>
-                {p.floorPlans.length > 1 && (
-                  <p className="qv-fplist">{p.floorPlans.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener">Floor plan {i + 1}</a>)}</p>
-                )}
                 <a className="qv-full" href={p.href}>See the full project page <i className="fas fa-chevron-right" aria-hidden="true" /></a>
               </section>
 

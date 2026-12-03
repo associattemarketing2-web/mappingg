@@ -13,7 +13,7 @@ export interface LandRow {
   id: string; title: string; location: string; city: string; land_type: string; area: string; area_unit: string;
   price: string; deal_type: string; survey_no: string; title_status: string; zone: string; road_access: string;
   maps_link: string; lat: number | null; lng: number | null; description: string;
-  status: 'pending' | 'approved' | 'rejected'; review_note?: string; reviewed_at?: string; reviewed_by?: string;
+  status: 'pending' | 'approved' | 'rejected'; review_note?: string; reviewed_at?: string; reviewed_by?: string; delete_requested_at?: string;
   cp_id?: string; cp_name: string; cp_email?: string; cp_mobile: string; cp_agency: string;
   created_at: string; updated_at: string;
 }

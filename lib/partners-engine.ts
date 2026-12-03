@@ -306,6 +306,16 @@ function formatPrice(sub: any): string {
   return `${s} ${+(a ?? b)} ${u}${b == null ? ' onwards' : ''}`.trim();
 }
 
+/** A submission's payment plans as clean {type, details, image_url} rows; `images` maps each
+ *  row's uploaded image to its published link (older saves only had a list of types). */
+function paymentPlansOf(sub: any, images: Record<string, string> = {}): { type: string; details: string; image_url: string | null }[] {
+  const clean = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const rows = Array.isArray(sub.payment_plans)
+    ? sub.payment_plans.map((r: any) => ({ type: clean(r?.type, 60), details: clean(r?.details, 300), image_url: (r?.image && images[r.image]) || null }))
+    : (Array.isArray(sub.payment_plan_types) ? sub.payment_plan_types : []).map((t: unknown) => ({ type: clean(t, 60), details: '', image_url: null }));
+  return rows.filter((r: { type: string; details: string; image_url: string | null }) => r.type || r.details || r.image_url).slice(0, 10);
+}
+
 const BUILDER_KEYS = [
   'project_name', 'project_type', 'construction_status', 'sales_status', 'developer_name',
   'country', 'state', 'city', 'locality', 'address', 'google_maps_link',
@@ -420,13 +430,24 @@ const RPCS: Record<string, RpcFn> = {
       green_certification: sub.green_certification, green_rating: sub.green_rating,
       land_area_acres: sub.land_area_acres ?? null, towers: sub.towers ?? null, floors: sub.floors ?? null, total_units: sub.total_units ?? null,
       sales_contact_name: sub.sales_contact_name, sales_contact_phone: sub.sales_contact_phone,
+      mandate_company: sub.mandate_company || null,
+      // Channel partners only (app/api/sourcing-contact); stripped from every other pin read.
+      sourcing_manager_name: sub.sourcing_manager_name || null, sourcing_manager_phone: sub.sourcing_manager_phone || null,
       youtube_url: sub.youtube_url, media_folder_link: sub.media_folder_link,
+      // Google Drive links to the brochure / floor plans — shown to everyone, view only.
+      brochure_link: sub.brochure_link || null, floor_plan_link: sub.floor_plan_link || null,
+      payment_plan_link: sub.payment_plan_link || null,
+      // Payment plans — one row per plan: its type (CLP, 20:80, 10:90, 25x4, 20x5, 10x10 or the
+      // team's own) and details. Public (the details panel lists them).
+      payment_plans: paymentPlansOf(sub, media.payment_plan_images && typeof media.payment_plan_images === 'object' ? media.payment_plan_images : {}),
       cover_image_url: media.cover_image_url || null, gallery_urls: media.gallery_urls || [],
       brochure_url: media.brochure_url || null, rera_qr_url: media.rera_qr_url || null,
       // Details panel extras: unit-type table, floor plans, payment plan, 360° tour.
       unit_mix: Array.isArray(sub.unit_mix) ? sub.unit_mix : [],
       floor_plan_urls: Array.isArray(media.floor_plan_urls) ? media.floor_plan_urls : [],
       payment_plan_url: media.payment_plan_url || null,
+      // CP ladder (commission slabs) — approved channel partners only (app/api/project-quickview).
+      cp_ladder_urls: Array.isArray(media.cp_ladder_urls) ? media.cp_ladder_urls : [],
       tour_360_url: sub.tour_360_url || null,
       additional_details: sub.additional_details || [],
       published_at: (existingProject as any)?.published_at || nowTs, updated_at: nowTs,

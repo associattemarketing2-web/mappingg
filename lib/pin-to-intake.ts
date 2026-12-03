@@ -131,6 +131,9 @@ export function pinToSubmission(pin: Doc): { fields: Doc; kept: { label: string;
   const fields: Doc = {
     project_name: s(pin.title) || null,
     developer_name: s(pin.developer) || null,
+    mandate_company: s(pin.mandate_company) || null,
+    sourcing_manager_name: s(pin.sourcing_manager_name) || null,
+    sourcing_manager_phone: s(pin.sourcing_manager_phone) || null,
     project_type: s(pin.type) || null,
     ...toStatuses(pin.status),
     country: cityKey === 'dubai' ? 'United Arab Emirates' : 'India',

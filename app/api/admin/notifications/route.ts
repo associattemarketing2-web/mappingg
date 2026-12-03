@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
+import { markStaged, stagedChanges } from '@/lib/pin-staging';
 import { hasPermission } from '@/lib/staff';
 import { listActivity, type ActivityEvent } from '@/lib/activity';
 
@@ -77,7 +78,8 @@ export async function GET() {
   const [mine, pins, people, logged, contacts, enquiries] = await Promise.all([
     me ? db.collection('users').findOne({ id: me.id }, { projection: { notif_seen_at: 1 } }) : null,
     canProjects || canLeads
-      ? db.collection<Doc>('pins').find({}, { projection: { id: 1, title: 1, location: 1, owner_user_id: 1, created_at: 1, updated_at: 1, pending_review: 1, rejected: 1, delete_requested_at: 1 } }).toArray()
+      ? db.collection<Doc>('pins').find({}, { projection: { id: 1, title: 1, location: 1, owner_user_id: 1, created_at: 1, updated_at: 1, pending_review: 1, rejected: 1, delete_requested_at: 1, pending_changes: 1, pending_changes_at: 1 } }).toArray()
+        .then((rows) => rows.map((p) => (stagedChanges(p) ? { ...markStaged(p), updated_at: p.pending_changes_at || p.updated_at } : p)))
       : none,
     db.collection<Doc>('users').find({ role: { $in: ['buyer', 'developer', 'agent'] } }, { projection: { id: 1, name: 1, email: 1, role: 1, created_at: 1 } }).toArray(),
     canProjects || canAccounts ? listActivity({ limit: 400 }) : Promise.resolve([] as ActivityEvent[]),

@@ -7,6 +7,7 @@ import { hasPermission } from '@/lib/staff';
 import { mediaUrl } from '@/lib/pin-media';
 import { logActivity } from '@/lib/activity';
 import { idsParam, moveToTrash } from '@/lib/trash';
+import { CLEAR_STAGED, stagedChanges } from '@/lib/pin-staging';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,8 +27,9 @@ const actionSchema = z.object({
   reason: z.string().trim().max(1000).optional(),
 });
 
+// An edit staged on a live project (lib/pin-staging) also waits for approval.
 const stateOf = (p: PinDoc): 'pending' | 'approved' | 'rejected' =>
-  p.pending_review ? 'pending' : p.rejected ? 'rejected' : 'approved';
+  p.pending_review || stagedChanges(p) ? 'pending' : p.rejected ? 'rejected' : 'approved';
 
 // Every field a developer can fill in, in the order the super admin reviews them.
 const DETAIL_FIELDS: [string, string][] = [
@@ -52,15 +54,35 @@ async function detail(id: string) {
     const v = typeof doc[field] === 'string' ? (doc[field] as string) : '';
     return v ? (v.startsWith('data:') ? mediaUrl('pins', id, field, v) : v) : '';
   };
-  const fields = DETAIL_FIELDS.map(([k, label]) => ({ key: k, label, value: str(p[k]) }));
-  const images = IMAGE_FIELDS.map(([k, label]) => ({ key: k, label, url: img(k, p) }));
+  // A live project's staged edit: show the edited version, compared with what is live now.
+  const staged = stagedChanges(p);
+  const live = p;
+  const shown: PinDoc = staged ? { ...p, ...staged } : p;
+  const fields = DETAIL_FIELDS.map(([k, label]) => ({ key: k, label, value: str(shown[k]) }));
+  const images = IMAGE_FIELDS.map(([k, label]) => ({
+    key: k, label,
+    url: staged && k in staged ? (typeof staged[k] === 'string' && staged[k] ? String(staged[k]) : '') : img(k, p),
+  }));
 
   // For an edit waiting for approval: compare with the version saved just before it.
   let changes: { label: string; before: string; after: string }[] | null = null;
   let previousAt = '';
   const sent = String(p.submitted_at || p.updated_at || '');
-  const edited = !!(p.pending_review && sent && p.created_at && sent > String(p.created_at));
-  if (edited) {
+  const edited = !!staged || !!(p.pending_review && sent && p.created_at && sent > String(p.created_at));
+  if (staged) {
+    previousAt = String(p.reviewed_at || p.updated_at || '');
+    changes = [];
+    for (const [k, label] of DETAIL_FIELDS) {
+      if (k in staged && str(live[k]) !== str(staged[k])) changes.push({ label, before: str(live[k]), after: str(staged[k]) });
+    }
+    for (const [k, label] of IMAGE_FIELDS) {
+      if (k in staged && str(live[k]) !== str(staged[k])) changes.push({ label, before: live[k] ? 'Live image' : '', after: staged[k] ? 'New image (see below)' : '' });
+    }
+    if ('custom_fields' in staged) {
+      const cb = customList(live.custom_fields), ca = customList(staged.custom_fields);
+      if (JSON.stringify(cb) !== JSON.stringify(ca)) changes.push({ label: 'Custom fields', before: cb.map((c) => `${c.label}: ${c.value}`).join('; '), after: ca.map((c) => `${c.label}: ${c.value}`).join('; ') });
+    }
+  } else if (edited) {
     const hist = await db.collection<PinDoc>('pins_history')
       .find({ pin_id: id, operation: 'update' }, { projection: { row_data: 1, changed_at: 1 } })
       .sort({ changed_at: -1 }).limit(20).toArray();
@@ -83,9 +105,11 @@ async function detail(id: string) {
   }
   return {
     id, number: p.number ?? null, edited, previousAt, changes,
-    fields, images, custom: customList(p.custom_fields),
-    lat: typeof p.lat === 'number' ? p.lat : p.lat != null ? Number(p.lat) : null,
-    lng: typeof p.lng === 'number' ? p.lng : p.lng != null ? Number(p.lng) : null,
+    fields, images, custom: customList(shown.custom_fields),
+    lat: typeof shown.lat === 'number' ? shown.lat : shown.lat != null ? Number(shown.lat) : null,
+    lng: typeof shown.lng === 'number' ? shown.lng : shown.lng != null ? Number(shown.lng) : null,
+    // The approved version stays on the public map until this edit is approved.
+    live_while_review: !!staged,
   };
 }
 
@@ -108,7 +132,7 @@ export async function GET(req: NextRequest) {
           id: 1, number: 1, title: 1, location: 1, status: 1, type: 1, price: 1, configuration: 1, sqft: 1,
           possession_timeline: 1, developer: 1, description: 1, lat: 1, lng: 1, image: 1, owner_user_id: 1,
           pending_review: 1, rejected: 1, hidden: 1, created_at: 1, updated_at: 1, submitted_at: 1, reviewed_at: 1, reviewed_by: 1, review_note: 1, admin_edited_at: 1, admin_edited_by: 1,
-          delete_requested_at: 1,
+          delete_requested_at: 1, pending_changes: 1, pending_changes_at: 1,
         },
       },
     )
@@ -133,7 +157,8 @@ export async function GET(req: NextRequest) {
       image: img ? (img.startsWith('data:') ? mediaUrl('pins', String(p.id), 'image', img) : img) : '',
       hasLocation: p.lat != null && p.lng != null,
       state: stateOf(p),
-      edited: !!(p.pending_review && p.created_at && String(p.submitted_at || p.updated_at || '') > String(p.created_at)),
+      edited: !!stagedChanges(p) || !!(p.pending_review && p.created_at && String(p.submitted_at || p.updated_at || '') > String(p.created_at)),
+      live_while_review: !!stagedChanges(p),
       admin_edited_at: String(p.admin_edited_at || ''), admin_edited_by: String(p.admin_edited_by || ''),
       owner: o
         ? { id: String(o.id), name: String(o.name || ''), email: String(o.email || ''), mobile: String(o.mobile || ''), company: String((o.profile as Record<string, string> | undefined)?.company || '') }
@@ -159,7 +184,7 @@ export async function POST(req: NextRequest) {
   }
 
   const db = await getDb();
-  const pin = await db.collection<PinDoc>('pins').findOne({ id, owner_user_id: { $exists: true } }, { projection: { id: 1, title: 1, owner_user_id: 1, delete_requested_at: 1, location: 1 } });
+  const pin = await db.collection<PinDoc>('pins').findOne({ id, owner_user_id: { $exists: true } }, { projection: { id: 1, title: 1, owner_user_id: 1, delete_requested_at: 1, location: 1, pending_changes: 1 } });
   if (!pin) return NextResponse.json({ error: { message: 'Project not found' } }, { status: 404 });
 
   if (action === 'approve_delete' || action === 'keep') return decideDelete(pin, action, reason || '', me.email);
@@ -167,9 +192,16 @@ export async function POST(req: NextRequest) {
   const now = new Date().toISOString();
   const review = { reviewed_at: now, reviewed_by: me.email };
   // runDbOp keeps the public-map cache in sync and records pin history.
-  const values = action === 'approve'
-    ? { pending_review: false, rejected: false, hidden: false, review_note: '', ...review }
-    : { pending_review: false, rejected: true, hidden: true, review_note: reason, ...review };
+  // A staged edit of a live project: approve writes it onto the pin (still live);
+  // reject drops it and the approved version simply stays on the map.
+  const staged = stagedChanges(pin);
+  const values = staged
+    ? (action === 'approve'
+      ? { ...staged, ...CLEAR_STAGED, pending_review: false, rejected: false, hidden: false, review_note: '', ...review }
+      : { ...CLEAR_STAGED, review_note: reason, ...review })
+    : action === 'approve'
+      ? { pending_review: false, rejected: false, hidden: false, review_note: '', ...review }
+      : { pending_review: false, rejected: true, hidden: true, review_note: reason, ...review };
   const res = await runDbOp({ table: 'pins', action: 'update', filters: [{ op: 'eq', col: 'id', val: id }], values }, true);
   if (res.error) return NextResponse.json({ error: res.error }, { status: res.status });
 
@@ -179,8 +211,8 @@ export async function POST(req: NextRequest) {
       user_id: String(owner.id), email: String(owner.email), name: owner.name ? String(owner.name) : undefined, role: String(owner.role || 'developer'),
       type: action === 'approve' ? 'project_approved' : 'project_rejected', actor: me.email,
       detail: action === 'approve'
-        ? `“${String(pin.title || 'Project')}” approved — now live on the map`
-        : `“${String(pin.title || 'Project')}” not approved: ${reason}`,
+        ? `“${String((staged?.title as string) || pin.title || 'Project')}” ${staged ? 'changes approved — the map shows them now' : 'approved — now live on the map'}`
+        : `“${String(pin.title || 'Project')}” ${staged ? 'changes not approved (the live version stays)' : 'not approved'}: ${reason}`,
     });
   }
   return NextResponse.json({ data: { id, action } }, { headers: { 'Cache-Control': 'private, no-store' } });

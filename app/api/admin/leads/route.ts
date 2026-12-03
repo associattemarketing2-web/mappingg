@@ -10,6 +10,7 @@ import { addBuyerSignupLead, buyerLeadDoc, buyersWithoutLead, syncBuyerLeads } f
 import { listEmployees } from '@/lib/staff';
 import { siteVisitSlot } from '@/lib/site-visit';
 import { EVENT_SOURCE } from '@/lib/event-registration';
+import { CP_SOURCE } from '@/lib/cp-enquiries';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,7 +35,8 @@ const SIGNUP = 'Buyer sign-up';
 /** Which rows of the table belong to each source. */
 const SOURCE_FILTER: Record<Source, Record<string, unknown>> = {
   contact: { source: { $nin: [SIGNUP, EVENT_SOURCE] } },
-  map: {},
+  // Channel partners' "Know more" clicks have their own tab (lib/cp-enquiries).
+  map: { source: { $ne: CP_SOURCE } },
   signup: { source: SIGNUP },
 };
 
@@ -177,7 +179,7 @@ export async function GET(req: NextRequest) {
     const proj = { projection: { id: 1, name: 1, source: 1, activity: 1 } };
     const [contact, map] = await Promise.all([
       db.collection('contact_leads').find({ last_activity_at: { $exists: true }, source: { $ne: EVENT_SOURCE } }, proj).toArray() as Promise<Record<string, any>[]>,
-      db.collection('leads').find({ last_activity_at: { $exists: true } }, proj).toArray() as Promise<Record<string, any>[]>,
+      db.collection('leads').find({ last_activity_at: { $exists: true }, source: { $ne: CP_SOURCE } }, proj).toArray() as Promise<Record<string, any>[]>,
     ]);
     const tab = (l: Record<string, any>, isMap: boolean): Source => (isMap ? 'map' : l.source === SIGNUP ? 'signup' : 'contact');
     const items = [...contact.map((l) => [l, false] as const), ...map.map((l) => [l, true] as const)]

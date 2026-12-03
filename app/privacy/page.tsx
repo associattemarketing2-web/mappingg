@@ -33,6 +33,43 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: 'mobile-app',
+    title: 'The Mappingg mobile app',
+    body: (
+      <>
+        <p>
+          The Mappingg app for Android and iPhone shows the same projects as the Website and uses the same account. It
+          collects the details you give it (as described above) and the following, only when you use the feature:
+        </p>
+        <ul>
+          <li>
+            <strong>Location.</strong> If you tap &quot;Near me&quot;, the app asks for your permission and reads your
+            device&apos;s location to show the projects around you. Your location stays on your phone; it is not sent to
+            us or saved. If you are a developer setting a project&apos;s position, the app can fill it from your current
+            location, and that position is saved as the project&apos;s location on the map. The app never reads your
+            location in the background, and you can turn the permission off at any time in your phone&apos;s settings.
+          </li>
+          <li>
+            <strong>Camera (staff only).</strong> Mappingg employees check in and out for work on the HR page of the
+            staff panel, in the app or on the Website. Check-in takes a selfie with the camera and reads the
+            device&apos;s location, and both are saved with that employee&apos;s attendance record. The app or browser asks
+            for permission first. Buyers, channel partners and developers are never asked for the camera.
+          </li>
+          <li>
+            <strong>Sign-in on your phone.</strong> The app keeps your sign-in in your phone&apos;s secure storage so you
+            stay signed in, and remembers your saved and compared projects in your account.
+          </li>
+        </ul>
+        <p>
+          The app does not show ads, does not use advertising or analytics tracking, and does not take payments. Map images
+          in the app load from the same map providers as on the Website (see below), and project videos open on YouTube.
+          All data is sent over an encrypted (HTTPS) connection. You can delete your account in the app under Account →
+          Delete my account.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'how-we-use-it',
     title: 'How we use your information',
     body: (
@@ -93,9 +130,12 @@ const sections: LegalSection[] = [
         <div className="note">
           <i className="fas fa-shield-halved" aria-hidden="true" />
           <span>
-            We never send your name, phone number, email address or enquiry details to any map provider. The map does not
-            read your device&apos;s GPS or location, and the locality search is matched within the page itself — your
-            search terms are not sent to OpenStreetMap or any geocoding service.
+            We never send your name, phone number, email address or enquiry details to any map provider. Your device&apos;s
+            location is read only when you ask for it — for example &quot;Near me&quot; on the map, or filling in your
+            area when you sign up — and only after your browser or phone asks for your permission. It is used to find the
+            projects or area near you and is not saved to your account (staff attendance is the one exception, see The
+            Mappingg mobile app above). The locality search is matched within the page or
+            app itself — your search terms are not sent to OpenStreetMap or any geocoding service.
           </span>
         </div>
       </>
@@ -254,7 +294,7 @@ export default function PrivacyPage() {
       icon="fas fa-user-shield"
       title={<>Your privacy, <span className="accent">plainly explained</span></>}
       intro="What we collect, why we collect it, who else sees it, and the choices you have."
-      meta={<UpdatedChip />}
+      meta={<UpdatedChip date="3 December 2026" />}
     >
       <LegalDoc
         path="/privacy"
@@ -267,7 +307,7 @@ export default function PrivacyPage() {
           <>
             This Privacy Policy explains how Associatte Ai Technologies LLP (&quot;we&quot;, &quot;us&quot;) collects, uses
             and protects the personal information you (&quot;you&quot;, &quot;User&quot;) provide on mappingg.com,
-            associatte.com and their products and services (the &quot;Website&quot;). It does not apply to companies we do
+            associatte.com, the Mappingg mobile app and their products and services (together, the &quot;Website&quot;). It does not apply to companies we do
             not own or control, or to people we do not employ or manage.
           </>
         }

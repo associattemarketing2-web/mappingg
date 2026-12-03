@@ -8,6 +8,7 @@ import { snapshotPin, invalidateTable } from '@/lib/db-engine';
 import { canEditProjects } from '@/lib/verification';
 import { developerLogo } from '@/lib/developers';
 import { guardFeature, guardProjectLimit } from '@/lib/subscriptions/guards';
+import { isLivePin, stageSet, stagedChanges, withStaged } from '@/lib/pin-staging';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -96,12 +97,14 @@ export async function GET() {
     .collection<PinDoc>('pins')
     .find(
       { owner_user_id: user.id },
-      { projection: { id: 1, number: 1, title: 1, location: 1, status: 1, type: 1, price: 1, configuration: 1, description: 1, lat: 1, lng: 1, pending_review: 1, rejected: 1, hidden: 1, created_at: 1, review_note: 1, reviewed_at: 1, delete_requested_at: 1, delete_review_note: 1 } },
+      { projection: { id: 1, number: 1, title: 1, location: 1, status: 1, type: 1, price: 1, configuration: 1, description: 1, lat: 1, lng: 1, pending_review: 1, rejected: 1, hidden: 1, created_at: 1, review_note: 1, reviewed_at: 1, delete_requested_at: 1, delete_review_note: 1, pending_changes: 1 } },
     )
     .sort({ created_at: -1 })
     .toArray()) as PinDoc[];
 
-  const projects = rows.map((p) => ({
+  // A live project with an edit waiting shows the edit (and "waiting for approval");
+  // the map keeps showing the approved version meanwhile.
+  const projects = rows.map((raw) => ({ raw, p: withStaged(raw) })).map(({ raw, p }) => ({
     id: String(p.id), number: p.number ?? null, title: String(p.title || ''), location: String(p.location || ''),
     status: String(p.status || ''), type: String(p.type || ''), price: String(p.price || ''),
     configuration: String(p.configuration || ''), description: String(p.description || ''),
@@ -110,6 +113,8 @@ export async function GET() {
     review_note: String(p.review_note || ''), reviewed_at: String(p.reviewed_at || ''),
     // Asked to delete — waiting for the super admin; or why the super admin kept it.
     delete_requested: !!p.delete_requested_at, delete_note: String(p.delete_review_note || ''),
+    // Still on the public map in its approved version while this edit waits.
+    live_while_review: !!stagedChanges(raw),
   }));
   return NextResponse.json({ data: projects }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
@@ -186,6 +191,12 @@ export async function PATCH(req: NextRequest) {
   }
 
   const stamp = new Date().toISOString();
+  // A live project stays on the map as approved; the edit waits beside it (lib/pin-staging).
+  if (isLivePin(existing)) {
+    await db.collection<PinDoc>('pins').updateOne({ id, owner_user_id: user.id }, { $set: { ...stageSet(existing, fields, stamp), updated_at: stamp } });
+    await logActivity({ user_id: user.id, email: user.email, role: user.role, type: 'project_edited', detail: `Edited “${String(fields.title || existing.title || 'Untitled project')}” — sent for review (the live version stays on the map until approved)` });
+    return NextResponse.json({ data: { id, review: 'pending', live: true } }, { headers: { 'Cache-Control': 'private, no-store' } });
+  }
   const patch: Record<string, unknown> = { ...fields, updated_at: stamp, submitted_at: stamp };
   delete (patch as { id?: unknown }).id;
   // Any edit goes back through the super-admin review queue before it is live again.

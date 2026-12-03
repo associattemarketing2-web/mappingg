@@ -24,12 +24,14 @@ export const OPTIONS = {
     'Sewage Treatment Plant', 'Visitor Parking', 'Covered Parking', 'Lifts', 'Fire Safety']
 };
 
-// type: text | textarea | select | multiselect | number | month | url | date | checkbox | tags | pin | file | files | kv
+// type: text | textarea | select | multiselect | planrows (payment plans: type dropdown + image + details) | number | month | url | date | checkbox | tags | pin | file | files | kv
 // audience: builder (in Excel + link form) | admin (review form only)
 // required: needed before a builder can submit
 // publish: needed before an admin can publish (mirrors publish_blockers() in SQL)
 // score: counts toward the completeness score
 // notPublic: the Mappingg team can mark it "Not publicly available" (sub.not_public[key] = {at, note}); counts as done
+/** Brochure / floor plan / CP ladder files: PDF, image or Excel / CSV. */
+const DOC_ACCEPT = 'image/*,application/pdf,.pdf,.xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv';
 export const FIELDS = [
   // ----- Builder: Project basics -----
   { key: 'project_name', label: 'Project name', type: 'text', audience: 'builder', group: 'basics', required: true, publish: true, score: true,
@@ -42,6 +44,8 @@ export const FIELDS = [
     excel: 'Sales Status', aliases: ['availability', 'inventory status'] },
   { key: 'developer_name', label: 'Developer name', type: 'text', audience: 'builder', group: 'basics', required: true, score: true,
     excel: 'Developer Name', aliases: ['developer', 'builder', 'builder name', 'developer / builder'] },
+  { key: 'mandate_company', label: 'Mandate company', type: 'text', audience: 'admin', group: 'basics', suggest: true,
+    help: 'The sales / channel-partner company that holds the mandate for this project. Shown on the live map (pin card and project details), like the green certification. One company can hold many projects — pick the same name from the list each time.' },
 
   // ----- Builder: Location -----
   { key: 'country', label: 'Country', type: 'select', options: 'country', audience: 'builder', group: 'location', required: true, publish: true, score: true,
@@ -109,13 +113,24 @@ export const FIELDS = [
   { key: 'cover_image_path', label: 'Cover image', type: 'file', accept: 'image/*', audience: 'builder', group: 'media', score: true,
     help: 'Best shown landscape, at least 1200 px wide. JPG, PNG or WebP.' },
   { key: 'gallery_paths', label: 'Gallery images (up to 10)', type: 'files', accept: 'image/*', max: 10, audience: 'builder', group: 'media', score: true },
-  { key: 'brochure_path', label: 'Brochure (PDF)', type: 'file', accept: 'application/pdf', audience: 'builder', group: 'media', score: true, notPublic: true },
-  { key: 'floor_plan_paths', label: 'Floor plans (up to 10)', type: 'files', accept: 'image/*,application/pdf', max: 10, audience: 'builder', group: 'media', score: true, notPublic: true,
-    help: 'Images or PDFs of the unit plans.' },
-  { key: 'payment_plan_path', label: 'Payment plan', type: 'file', accept: 'image/*,application/pdf', audience: 'builder', group: 'media',
-    help: 'Optional. A PDF or image of the payment schedule.' },
-  { key: 'tour_360_url', label: '360° virtual tour link', type: 'url', audience: 'builder', group: 'media',
-    excel: '360 Tour Link', aliases: ['360 tour', 'virtual tour', '360'] },
+  // Brochure and floor plans take a PDF, an image or an Excel / CSV sheet — or a link (below each).
+  { key: 'brochure_path', label: 'Brochure', type: 'file', accept: DOC_ACCEPT, audience: 'builder', group: 'media', score: true, notPublic: true,
+    help: 'PDF, image (JPG / PNG) or Excel.' },
+  { key: 'brochure_link', label: 'Brochure link', type: 'url', audience: 'admin', group: 'media',
+    help: 'Optional — instead of uploading: a link to the brochure (Google Drive file: Share → Anyone with the link → Viewer, then Copy link). Shown to everyone, view only.' },
+  { key: 'floor_plan_paths', label: 'Floor plans (up to 10)', type: 'files', accept: DOC_ACCEPT, max: 10, audience: 'builder', group: 'media', score: true, notPublic: true,
+    help: 'Images, PDFs or Excel sheets of the unit plans.' },
+  { key: 'floor_plan_link', label: 'Floor plan link', type: 'url', audience: 'admin', group: 'media',
+    help: 'Optional — instead of uploading: a link to the floor plans (a Google Drive file or folder shared as "Anyone with the link"). Shown to everyone, view only.' },
+  // (2 Dec 2026: the payment plan file / link boxes were removed — these rows are what the map shows.)
+  // One row per plan the project offers: its type (a dropdown of these plus plans added on
+  // other projects — /api/payment-plan-types; "Other (new plan)…" names a new one), its image
+  // and optional details. Shown to everyone on the live map.
+  { key: 'payment_plans', label: 'Payment plans', type: 'planrows', audience: 'admin', group: 'media', legacyKey: 'payment_plan_types',
+    options: ['Construction Linked Plan (CLP)', '20:80', '10:90', '25x4', '20x5', '10x10'],
+    help: 'One row per plan: pick its type, upload its image (e.g. the CLP schedule) and add details if you like. CLP: pay as construction reaches each stage. 20:80 / 10:90: 20% (10%) at booking, the rest at possession. 25x4 / 20x5 / 10x10: 4 × 25%, 5 × 20%, 10 × 10% instalments. A new plan? Choose "Other (new plan)…" and type its name — it is then in the dropdown for every project.' },
+  { key: 'cp_ladder_paths', label: 'CP ladder (up to 10)', type: 'files', accept: DOC_ACCEPT, max: 10, audience: 'admin', group: 'media',
+    help: 'The channel-partner commission ladder — images, PDFs or Excel. Only approved channel partners see it, under Explore more.' },
   { key: 'rera_qr_path', label: 'RERA QR code', type: 'file', accept: 'image/*', audience: 'builder', group: 'media', score: true, notPublic: true },
   { key: 'media_folder_link', label: 'Media folder link', type: 'url', audience: 'builder', group: 'media',
     help: 'Optional. A Google Drive or Dropbox folder with more images, floor plans or brochures.',
@@ -144,9 +159,11 @@ export const FIELDS = [
   { key: 'green_certification', label: 'Green certification', type: 'select', options: 'green_certification', audience: 'admin', group: 'amenities', score: true, notPublic: true },
   { key: 'green_rating', label: 'Green rating level', type: 'select', options: 'green_rating', audience: 'admin', group: 'amenities' },
 
-  // ----- Admin: Sales contact -----
-  { key: 'sales_contact_name', label: 'Sales contact name', type: 'text', audience: 'admin', group: 'contact', score: true },
-  { key: 'sales_contact_phone', label: 'Sales contact phone', type: 'phone', audience: 'admin', group: 'contact', score: true },
+  // ----- Admin: Sourcing manager (the old Sales contact name / phone fields were removed) -----
+  { key: 'sourcing_manager_name', label: 'Sourcing manager name', type: 'text', audience: 'admin', group: 'contact',
+    help: 'Shown on the live map only to approved Channel partner / Agent / Broker accounts — never to buyers, developers or visitors.' },
+  { key: 'sourcing_manager_phone', label: 'Sourcing manager phone', type: 'phone', audience: 'admin', group: 'contact',
+    help: 'Channel partners get a Call button at the bottom of the project details — the number itself is not shown.' },
 
   // ----- Admin: Verification & publishing -----
   { key: 'rera_verified_on', label: 'RERA verified on', type: 'date', audience: 'admin', group: 'verify', score: true },
@@ -166,7 +183,7 @@ export const GROUPS = {
   content: { title: 'Content & SEO', audience: 'admin' },
   size: { title: 'Project size', audience: 'admin' },
   amenities: { title: 'Amenities & green certification', audience: 'admin' },
-  contact: { title: 'Sales contact', audience: 'admin' },
+  contact: { title: 'Sourcing manager', audience: 'admin' },
   verify: { title: 'Verification & publishing', audience: 'admin' }
 };
 

@@ -64,6 +64,7 @@ const ADMIN: Record<string, (e: Event, who: string) => string> = {
   land_added: (_, who) => `Land added by ${who} — review needed`,
   land_edited: (_, who) => `Land edited by ${who} — review needed`,
   land_deleted: (_, who) => `Land deleted by ${who}`,
+  land_delete_requested: (_, who) => `Land delete requested by ${who}`,
 };
 
 const PROFILE_LABEL: Record<string, string> = {

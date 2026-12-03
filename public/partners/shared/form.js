@@ -3,6 +3,15 @@ import { FIELDS, GROUPS, optionsFor } from './fields.js';
 import { esc, h, $, $$, parseLatLng, isShortMapsLink, resolveMapsLink, fileNameFromPath, getConfig, toast } from './lib.js';
 import { phoneFieldHtml, wirePhoneField, isValidPhone } from './phone.js';
 
+/** A number field's value as a number: commas dropped, a trailing unit word allowed ("2.5 acres" → 2.5). NaN if not a number. */
+function numOf(v) {
+  const t = String(v ?? '').replace(/,/g, '').trim();
+  if (t === '') return NaN;
+  if (!isNaN(Number(t))) return Number(t);
+  const m = t.match(/^(\d+(?:\.\d+)?)\s*[^\d]*$/);
+  return m ? Number(m[1]) : NaN;
+}
+
 /**
  * @param {HTMLElement} root
  * @param {object} opts
@@ -23,6 +32,9 @@ export function createForm(root, opts) {
     flags: structuredClone(opts.flags || {}),
     notPublic: structuredClone((opts.values && opts.values.not_public) || {}),
     localPreviews: {},
+    // Choices loaded from the server for a column's dropdown (setOptions), and redraws.
+    extraOptions: {},
+    redraw: {},
     map: null,
     marker: null
   };
@@ -112,10 +124,13 @@ export function createForm(root, opts) {
     switch (f.type) {
       case 'text': case 'url': case 'date': case 'month': {
         const type = f.type === 'text' ? 'text' : f.type;
-        const inp = h(`<input class="input" id="f_${f.key}" type="${type}" ${dis} value="${esc(v ?? '')}" ${f.type === 'month' ? 'placeholder="YYYY-MM"' : ''} ${f.type === 'url' ? 'placeholder="https://"' : ''}>`);
+        const inp = h(`<input class="input" id="f_${f.key}" type="${type}" ${dis} value="${esc(v ?? '')}" ${f.suggest ? `list="dl_${f.key}" autocomplete="off"` : ''} ${f.type === 'month' ? 'placeholder="YYYY-MM"' : ''} ${f.type === 'url' ? 'placeholder="https://"' : ''}>`);
         inp.addEventListener('input', () => { state.values[f.key] = inp.value; changed(); });
         if (f.key === 'google_maps_link') inp.addEventListener('change', () => fillPinFromLink(inp.value, true));
-        return wrap(f, inp, f.type === 'url');
+        const el = wrap(f, inp, f.type === 'url');
+        // Suggestions (filled by the page, e.g. known mandate companies) so the same name is reused.
+        if (f.suggest) $('.field-body', el).appendChild(h(`<datalist id="dl_${f.key}"></datalist>`));
+        return el;
       }
       case 'phone': {
         // Country code (default +91) + exactly 10 digits.
@@ -127,8 +142,13 @@ export function createForm(root, opts) {
         const inp = h(`<input class="input" id="f_${f.key}" type="text" inputmode="decimal" ${dis} value="${esc(v ?? '')}">`);
         inp.addEventListener('input', () => {
           state.values[f.key] = inp.value;
-          inp.classList.toggle('invalid', inp.value.trim() !== '' && isNaN(Number(inp.value.replace(/,/g, ''))));
+          inp.classList.toggle('invalid', inp.value.trim() !== '' && isNaN(numOf(inp.value)));
           changed();
+        });
+        // "2.5 acres" → "2.5" when leaving the box.
+        inp.addEventListener('blur', () => {
+          const n = numOf(inp.value);
+          if (!isNaN(n) && String(n) !== inp.value.trim()) { inp.value = String(n); state.values[f.key] = inp.value; inp.classList.remove('invalid'); changed(); }
         });
         return wrap(f, inp);
       }
@@ -165,6 +185,80 @@ export function createForm(root, opts) {
           });
           box.appendChild(c);
         }
+        return wrap(f, box, true);
+      }
+      case 'planrows': {
+        // One row per payment plan: its type (a dropdown of the given types plus ones added
+        // on other projects; "Other (new plan)…" names a new one, which then joins the
+        // dropdown), its image (uploaded and saved at once) and optional details.
+        const OTHER = '__other';
+        const box = h(`<div class="kv rows"><div class="kv-rows"></div>${opts.readOnly ? '' : '<button type="button" class="btn ghost sm">+ Add a payment plan</button>'}</div>`);
+        const rowsEl = $('.kv-rows', box);
+        // Saved before these rows existed: start from the plan types picked then (f.legacyKey).
+        if (!Array.isArray(state.values[f.key])) {
+          const old = f.legacyKey && Array.isArray(state.values[f.legacyKey]) ? state.values[f.legacyKey] : [];
+          state.values[f.key] = old.filter(Boolean).map(t => ({ type: String(t), details: '', image: null }));
+        }
+        const types = () => [...new Set([...(f.options || []), ...(state.extraOptions[f.key] || [])])];
+        const learn = (t) => { // a new plan joins the dropdown right away
+          const v = String(t || '').trim();
+          if (v && !types().some(x => x.toLowerCase() === v.toLowerCase())) state.extraOptions[f.key] = [...(state.extraOptions[f.key] || []), v];
+        };
+        const draw = () => {
+          rowsEl.innerHTML = '';
+          if (!state.values[f.key].length && opts.readOnly) { rowsEl.innerHTML = '<span class="muted">—</span>'; return; }
+          state.values[f.key].forEach((r, i) => {
+            const known = types();
+            const custom = r.type && !known.includes(r.type) ? `<option value="${esc(r.type)}" selected>${esc(r.type)}</option>` : '';
+            const isPdf = /\.pdf$/i.test(r.image || '');
+            const row = h(`<div class="kv-row rows-row pp-row">
+              <div><select class="input" aria-label="Payment plan type" ${dis}><option value="">Choose a plan…</option>${known.map(o => `<option value="${esc(o)}" ${o === r.type ? 'selected' : ''}>${esc(o)}</option>`).join('')}${custom}${opts.readOnly ? '' : `<option value="${OTHER}">Other (new plan)…</option>`}</select>
+                <input class="input pp-new" maxlength="60" placeholder="New plan name, e.g. 30:70" aria-label="New plan name" style="margin-top:6px" hidden></div>
+              <input class="input pp-details" maxlength="300" aria-label="Details" placeholder="Details (optional), e.g. 10% booking, 90% possession" value="${esc(r.details || '')}" ${dis}>
+              <div class="pp-img">${r.image
+                ? `<span class="file-item" title="${esc(fileNameFromPath(r.image))}"><span class="thumb">${isPdf ? '<span class="pdf">PDF</span>' : '<span class="muted">…</span>'}</span>${opts.readOnly ? '' : '<button type="button" class="icon-btn pp-img-x" aria-label="Remove image">×</button>'}</span>`
+                : (opts.readOnly ? '<span class="muted">No image</span>' : '<label class="btn ghost sm file-pick"><input type="file" accept="image/*,application/pdf" hidden>Upload image</label>')}
+                <span class="file-progress muted"></span></div>
+              ${opts.readOnly ? '' : '<button type="button" class="icon-btn pp-x" aria-label="Remove plan">×</button>'}
+            </div>`);
+            const sel = $('select', row), nameIn = $('.pp-new', row);
+            sel.addEventListener('change', () => {
+              if (sel.value === OTHER) { r.type = ''; nameIn.hidden = false; nameIn.focus(); }
+              else { r.type = sel.value; nameIn.hidden = true; }
+              changed();
+            });
+            const takeName = () => { const v = nameIn.value.replace(/\s+/g, ' ').trim(); if (!v) return; r.type = v; learn(v); draw(); changed(); };
+            nameIn.addEventListener('input', () => { r.type = nameIn.value.replace(/\s+/g, ' ').trim(); changed(); });
+            nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); takeName(); } });
+            nameIn.addEventListener('blur', takeName);
+            $('.pp-details', row).addEventListener('input', (e) => { r.details = e.target.value; changed(); });
+            $('.pp-x', row)?.addEventListener('click', () => { state.values[f.key].splice(i, 1); draw(); changed(); opts.onFiles && opts.onFiles(f.key); });
+            $('.pp-img-x', row)?.addEventListener('click', () => { r.image = null; draw(); changed(); opts.onFiles && opts.onFiles(f.key); });
+            const fileIn = $('input[type=file]', row);
+            fileIn?.addEventListener('change', async () => {
+              const file = fileIn.files && fileIn.files[0];
+              fileIn.value = '';
+              if (!file) return;
+              if (file.size > 25 * 1024 * 1024) { toast(`${file.name} is larger than 25 MB.`, 'bad'); return; }
+              $('.file-progress', row).textContent = 'Uploading…';
+              try {
+                const path = await opts.upload(file, f.key);
+                state.localPreviews[path] = URL.createObjectURL(file);
+                r.image = path; draw(); changed();
+                opts.onFiles && opts.onFiles(f.key); // saved straight away, like other uploads
+              } catch (e) {
+                $('.file-progress', row).textContent = '';
+                toast(`Upload failed: ${e.message || e}`, 'bad');
+              }
+            });
+            const item = $('.file-item', row);
+            if (item && r.image) showPreview(item, r.image, isPdf);
+            rowsEl.appendChild(row);
+          });
+        };
+        $(':scope > button', box)?.addEventListener('click', () => { state.values[f.key].push({ type: '', details: '', image: null }); draw(); changed(); });
+        state.redraw[f.key] = draw;
+        draw();
         return wrap(f, box, true);
       }
       case 'tags': {
@@ -222,14 +316,23 @@ export function createForm(root, opts) {
       case 'rows': {
         // A small table: one row per item, one input per column (f.columns).
         const cols = f.columns || [];
-        const box = h(`<div class="kv rows"><div class="kv-rows"></div>${opts.readOnly ? '' : '<button type="button" class="btn ghost sm">+ Add a row</button>'}</div>`);
+        // A column with options is a dropdown you can also type in (an <input> with a <datalist>).
+        const listId = (c) => `dl_${f.key}_${c.key}`;
+        const box = h(`<div class="kv rows"><div class="kv-rows"></div>${opts.readOnly ? '' : '<button type="button" class="btn ghost sm">+ Add a row</button>'}
+          ${cols.filter(c => c.options).map(c => `<datalist id="${listId(c)}"></datalist>`).join('')}</div>`);
         const rows = $('.kv-rows', box);
         if (!Array.isArray(state.values[f.key])) state.values[f.key] = [];
+        const fillLists = () => cols.filter(c => c.options).forEach(c => {
+          const dl = $(`#${listId(c)}`, box);
+          if (dl) dl.innerHTML = [...new Set([...c.options, ...(state.extraOptions[`${f.key}.${c.key}`] || [])])].map(o => `<option value="${esc(o)}"></option>`).join('');
+        });
+        state.redraw[f.key] = fillLists;
+        fillLists();
         const draw = () => {
           rows.innerHTML = '';
           state.values[f.key].forEach((r, i) => {
             const row = h(`<div class="kv-row rows-row" style="grid-template-columns:repeat(${cols.length}, minmax(0, 1fr)) auto">
-              ${cols.map(c => `<input class="input" aria-label="${esc(c.label)}" placeholder="${esc(c.placeholder || c.label)}" value="${esc(r[c.key])}" ${dis}>`).join('')}
+              ${cols.map(c => `<input class="input" aria-label="${esc(c.label)}" placeholder="${esc(c.placeholder || c.label)}" value="${esc(r[c.key])}" ${c.options ? `list="${listId(c)}" autocomplete="off"` : ''} ${dis}>`).join('')}
               ${opts.readOnly ? '' : '<button type="button" class="icon-btn" aria-label="Remove row">×</button>'}</div>`);
             $$('input', row).forEach((inp, k) => inp.addEventListener('input', () => { r[cols[k].key] = inp.value; changed(); }));
             $('button', row)?.addEventListener('click', () => { state.values[f.key].splice(i, 1); draw(); changed(); });
@@ -336,7 +439,7 @@ export function createForm(root, opts) {
       <div class="file-list"></div>
       ${opts.readOnly ? '' : `<label class="btn ghost sm file-pick">
         <input type="file" accept="${f.accept}" ${multi ? 'multiple' : ''} hidden>
-        ${multi ? '+ Add images' : 'Choose file'}</label>`}
+        ${multi ? (f.accept === 'image/*' ? '+ Add images' : '+ Add files') : 'Choose file'}</label>`}
       <span class="file-progress muted"></span>
     </div>`);
     const list = $('.file-list', box);
@@ -347,17 +450,20 @@ export function createForm(root, opts) {
       if (!ps.length) list.appendChild(h(`<span class="muted">${opts.readOnly ? '—' : 'No file yet'}</span>`));
       ps.forEach(p => {
         const isPdf = /\.pdf$/i.test(p);
+        // Excel / CSV sheets: a label instead of a picture.
+        const sheet = /\.(xlsx?|csv)$/i.exec(p);
         const item = h(`<div class="file-item" title="${esc(fileNameFromPath(p))}">
-          <div class="thumb">${isPdf ? '<span class="pdf">PDF</span>' : '<span class="muted">…</span>'}</div>
+          <div class="thumb">${isPdf ? '<span class="pdf">PDF</span>' : sheet ? `<span class="pdf">${sheet[1].toUpperCase().slice(0, 3)}</span>` : '<span class="muted">…</span>'}</div>
           <span class="fname">${esc(fileNameFromPath(p))}</span>
           ${opts.readOnly ? '' : '<button type="button" class="icon-btn" aria-label="Remove file">×</button>'}
         </div>`);
         $('button', item)?.addEventListener('click', () => {
           if (multi) state.values[f.key] = paths().filter(x => x !== p); else state.values[f.key] = null;
           draw(); changed();
+          opts.onFiles && opts.onFiles(f.key);
         });
         list.appendChild(item);
-        showPreview(item, p, isPdf);
+        if (!sheet) showPreview(item, p, isPdf);
       });
     };
     const input = $('input[type=file]', box);
@@ -365,8 +471,9 @@ export function createForm(root, opts) {
       const files = Array.from(input.files || []);
       input.value = '';
       if (!files.length) return;
-      if (multi && paths().length + files.length > (f.max || 10)) { toast(`You can add up to ${f.max || 10} images.`, 'bad'); return; }
+      if (multi && paths().length + files.length > (f.max || 10)) { toast(`You can add up to ${f.max || 10} ${f.accept === 'image/*' ? 'images' : 'files'}.`, 'bad'); return; }
       const prog = $('.file-progress', box);
+      let added = 0;
       for (const [i, file] of files.entries()) {
         if (file.size > 25 * 1024 * 1024) { toast(`${file.name} is larger than 25 MB.`, 'bad'); continue; }
         prog.textContent = `Uploading ${i + 1} of ${files.length}…`;
@@ -375,11 +482,14 @@ export function createForm(root, opts) {
           state.localPreviews[path] = URL.createObjectURL(file);
           if (multi) state.values[f.key] = [...paths(), path]; else state.values[f.key] = path;
           draw(); changed();
+          added++;
         } catch (e) {
           toast(`Upload failed: ${e.message || e}`, 'bad');
         }
       }
       prog.textContent = '';
+      // e.g. the admin screen saves the form straight away, so an uploaded file is never lost.
+      if (added && opts.onFiles) opts.onFiles(f.key);
     });
     draw();
     return box;
@@ -402,12 +512,15 @@ export function createForm(root, opts) {
       let v = state.values[f.key];
       if (f.type === 'number') {
         const t = String(v ?? '').replace(/,/g, '').trim();
-        v = t === '' ? null : (isNaN(Number(t)) ? t : Number(t));
+        v = t === '' ? null : (isNaN(numOf(t)) ? t : numOf(t));
       } else if (['multiselect', 'tags', 'files'].includes(f.type)) v = Array.isArray(v) ? v : [];
       else if (f.type === 'kv') v = (Array.isArray(v) ? v : []).filter(r => (r.label || '').trim() || (r.value || '').trim());
       else if (f.type === 'rows') v = (Array.isArray(v) ? v : [])
         .map(r => Object.fromEntries((f.columns || []).map(c => [c.key, String(r[c.key] ?? '').trim()])))
         .filter(r => Object.values(r).some(Boolean));
+      else if (f.type === 'planrows') v = (Array.isArray(v) ? v : [])
+        .map(r => ({ type: String(r.type ?? '').replace(/\s+/g, ' ').trim(), details: String(r.details ?? '').trim(), image: r.image || null }))
+        .filter(r => r.type || r.details || r.image);
       else if (f.type === 'checkbox') v = !!v;
       else if (typeof v === 'string') v = v.trim() === '' ? null : v.trim();
       else if (v === undefined) v = null;
@@ -424,14 +537,15 @@ export function createForm(root, opts) {
 
   // Fields that would save a wrong value: non-numbers in number fields, and
   // phone numbers that aren't exactly 10 digits.
-  function invalidNumbers() {
+  function invalidFields() {
     const nums = fields.filter(f => f.type === 'number').filter(f => {
-      const t = String(state.values[f.key] ?? '').replace(/,/g, '').trim();
-      return t !== '' && isNaN(Number(t));
-    }).map(f => f.label);
-    const phones = fields.filter(f => f.type === 'phone' && !isValidPhone(state.values[f.key])).map(f => `${f.label} (10 digits)`);
+      const t = String(state.values[f.key] ?? '').trim();
+      return t !== '' && isNaN(numOf(t));
+    }).map(f => ({ key: f.key, label: f.label }));
+    const phones = fields.filter(f => f.type === 'phone' && !isValidPhone(state.values[f.key])).map(f => ({ key: f.key, label: `${f.label} (10 digits)` }));
     return [...nums, ...phones];
   }
+  function invalidNumbers() { return invalidFields().map(x => x.label); }
 
   function focusField(key) {
     const el = $(`.field[data-key="${key}"]`, root);
@@ -448,5 +562,12 @@ export function createForm(root, opts) {
 
   function getNotPublic() { return structuredClone(state.notPublic); }
 
-  return { getValues, getFlags, getNotPublic, invalidNumbers, focusField, setValue, state };
+  /** More choices for a rows field's dropdown column (e.g. payment plan types used on other projects). */
+  function setOptions(key, list) { // key: "<field>.<column>", e.g. "payment_plans.type"
+    state.extraOptions[key] = (Array.isArray(list) ? list : []).map(x => String(x || '').trim()).filter(Boolean);
+    const redraw = state.redraw[key.split('.')[0]];
+    if (redraw) redraw();
+  }
+
+  return { getValues, getFlags, getNotPublic, invalidNumbers, invalidFields, focusField, setValue, setOptions, state };
 }

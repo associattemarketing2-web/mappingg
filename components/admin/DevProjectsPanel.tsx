@@ -13,6 +13,8 @@ export interface DevProject {
   id: string; number: number | null; title: string; location: string; status: string; type: string; price: string;
   configuration: string; possession: string; developer: string; description: string; image: string; hasLocation: boolean;
   state: 'pending' | 'approved' | 'rejected'; edited: boolean; admin_edited_at?: string; admin_edited_by?: string;
+  /** An edit of a live project: the map keeps the approved version until it is approved. */
+  live_while_review?: boolean;
   owner: { id: string; name: string; email: string; mobile: string; company: string };
   created_at: string; updated_at: string; reviewed_at: string; reviewed_by: string; review_note: string;
   /** Set when the developer asked to delete it (they can't delete themselves). */
@@ -29,6 +31,7 @@ interface ProjectDetail {
   images: { key: string; label: string; url: string }[];
   custom: { label: string; value: string }[];
   lat: number | null; lng: number | null;
+  live_while_review?: boolean;
 }
 const youTubeId = (url: string) => {
   try {
@@ -371,7 +374,7 @@ export default function DevProjectsPanel({ flash, isOwner, onPendingChange, focu
                     <b>{p.title || 'Untitled project'}</b>
                     {p.number != null && <span className="dp-num">#{p.number}</span>}
                     <span className={`dp-state s-${p.state}`}>
-                      {p.state === 'pending' ? (p.edited ? 'Edited — waiting approval' : 'Waiting approval') : p.state === 'approved' ? 'Live on map' : 'Not approved'}
+                      {p.state === 'pending' ? (p.live_while_review ? 'Edited — live version on map, waiting approval' : p.edited ? 'Edited — waiting approval' : 'Waiting approval') : p.state === 'approved' ? 'Live on map' : 'Not approved'}
                     </span>
                   </div>
                   <p className="dp-meta">
@@ -530,6 +533,7 @@ export default function DevProjectsPanel({ flash, isOwner, onPendingChange, focu
                 {info.edited && (
                   <section className="dp-sec dp-changes">
                     <h4><i className="fas fa-code-compare" /> What the developer changed</h4>
+                    {info.live_while_review && <p className="crm-meta"><i className="fas fa-circle-info" /> The live map still shows the <b>Before</b> values. Approve to publish the changes; Reject keeps the live version.</p>}
                     {info.changes === null ? (
                       <p className="crm-meta">The earlier version isn&apos;t available for this edit — please check all details below.</p>
                     ) : info.changes.length === 0 ? (

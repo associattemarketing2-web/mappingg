@@ -723,6 +723,8 @@
 
   function openModal(which, role, reason, plan) {
     mode = which;
+    // Opened by the visitor (or a deep link): the timed sign-in popup is not needed this visit.
+    try { sessionStorage.setItem('mg-signin-prompted', '1'); } catch (e) {}
     if (plan) wantPlan = String(plan).slice(0, 40);
     const pickRole = role || (which === 'signup' ? 'buyer' : null);
     if (pickRole) { const r = document.querySelector(`#roleTiles input[value="${pickRole}"]`); if (r) r.checked = true; }
@@ -1087,24 +1089,26 @@
     const s = b && b.session && b.session.user;
     if (b && b.otp === false && OTP_ON) applyOtpOff();
     setUser(s ? { name: s.name || s.email, email: s.email, role: s.role, verified: s.verified } : null);
-    // No automatic sign-in popup any more (22 Nov 2026): a full-screen modal 1 s
-    // after landing hid the page from visitors arriving from Google (an intrusive
-    // interstitial) and, through the modal's video, downloaded 4 MB on every first
-    // visit. Guests are asked to sign in only when they act: the Sign in / Sign up
-    // buttons, opening more than the free projects on the map, or ?signin=1 links.
-    // promptSignIn() is kept (unused) so it can be switched back on deliberately.
+    // Guests get the sign-in popup once per visit, 30 s after landing (Dec 2026).
+    // It used to open after 1 s, which hid the page from visitors arriving from
+    // Google (an intrusive interstitial) and loaded the modal's video on every visit;
+    // after 30 s they have seen the page first. The Sign in / Sign up buttons, the
+    // free-projects limit on the map and ?signin=1 links still open it at once.
+    if (!s) promptSignIn();
   }).catch(() => {});
 
-  // (Previously: guests got the Sign in / Create account popup once per visit,
-  // 1 s after landing on the home page. Not inside an iframe.)
+  // Once per visit (sessionStorage), SIGNIN_PROMPT_MS after landing on the home page,
+  // never inside an iframe and never over a modal that is already open.
   const PROMPTED_KEY = 'mg-signin-prompted';
+  const SIGNIN_PROMPT_MS = 30000;
   function promptSignIn() {
     try { if (window.self !== window.top) return; } catch (e) { return; }
-    try { if (sessionStorage.getItem(PROMPTED_KEY)) return; sessionStorage.setItem(PROMPTED_KEY, '1'); } catch (e) { /* private mode: still once per page load */ }
+    try { if (sessionStorage.getItem(PROMPTED_KEY)) return; } catch (e) { /* private mode: still once per page load */ }
     const t = setTimeout(function () {
       if (!modal || !document.contains(modal) || getUser() || modal.classList.contains('is-open')) return;
+      try { if (sessionStorage.getItem(PROMPTED_KEY)) return; } catch (e) {}
       openModal('signin', null, 'Sign in, or create a free account, to explore every project on the live map.');
-    }, 1000);
+    }, SIGNIN_PROMPT_MS);
     __cleanups.push(() => clearTimeout(t));
   }
 

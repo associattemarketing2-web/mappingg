@@ -1,33 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCurrentUser, isStaffRole, type SessionUser } from '@/lib/auth';
+import { getCurrentUser, isStaffRole } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
 import { loadPartnersFile } from '@/lib/partners-media';
-import { verificationOf } from '@/lib/verification';
-import { guardFeature } from '@/lib/subscriptions/guards';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // A project's brochure (PDF or image, the pin's `brochure_url`) for the live
-// map's "Brochure" button: /api/brochure/<pin id>[?download=1].
-//   - Approved agents / channel partners and staff may view and download it.
-//   - Everyone else (buyers, developers, visitors) may only view it: the map
-//     draws it in its own viewer with no download button, and ?download=1 is
-//     refused. Public pin reads never carry the file's own URL (see
-//     app/api/db), so this route is the only way to it.
+// map's "Brochure" button: /api/brochure/<pin id>.
+//   - Everyone may view it (2 Dec 2026: brochures are for everyone, signed in or not).
+//   - Nobody may download it: ?download=1 is refused for everyone. Public pin reads never
+//     carry the file's own URL (see app/api/db), so this route is the only way to it.
 const STREAM_OVER = 4 * 1024 * 1024;
 const STREAM_PIECE = 256 * 1024;
 const notFound = () => NextResponse.json({ error: { message: 'No brochure for this project.' } }, { status: 404 });
-
-/** Agents / channel partners (once approved) and staff may download brochures. */
-async function canDownloadBrochure(user: SessionUser | null): Promise<boolean> {
-  if (!user) return false;
-  if (isStaffRole(user.role)) return true;
-  if (user.role !== 'agent') return false;
-  const doc = await (await getDb()).collection('users')
-    .findOne({ email: user.email.toLowerCase() }, { projection: { role: 1, verification: 1, verified: 1 } });
-  return !!doc && verificationOf(doc) === 'approved';
-}
 
 async function loadBrochure(url: string, origin: string): Promise<{ type: string; data: Buffer } | null> {
   // Uploaded through Projects Intake: /api/partners/storage?bucket=…&path=…&public=1
@@ -56,14 +42,8 @@ function fileName(title: string, type: string): string {
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   const download = req.nextUrl.searchParams.get('download') === '1';
-  if (download && !(await canDownloadBrochure(user))) {
-    return NextResponse.json({ error: { message: 'Brochure download is only for channel partners.' } }, { status: 403 });
-  }
-  // Channel partners: brochure download is a plan feature (Pro and up).
-  if (download && user && user.role === 'agent') {
-    const gate = await guardFeature(user, 'cp_brochure_access');
-    if (gate) return gate;
-  }
+  // 2 Dec 2026: brochures are view only — nobody downloads them, channel partners included.
+  if (download) return NextResponse.json({ error: { message: 'Brochures can only be viewed, not downloaded.' } }, { status: 403 });
 
   const pin = await (await getDb()).collection('pins')
     .findOne({ id: params.id }, { projection: { brochure_url: 1, title: 1, hidden: 1 } });
@@ -78,7 +58,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const name = fileName(String(pin.title || ''), type);
   const headers: Record<string, string> = {
     'Content-Type': type,
-    'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${name}"`,
+    'Content-Disposition': `inline; filename="${name}"`,
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
   };

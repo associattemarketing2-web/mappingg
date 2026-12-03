@@ -94,6 +94,37 @@ function FileField({ kind, url, name, pct, busy, onPick, onLink }: {
   );
 }
 
+/** One template value, with buttons that put {name} / {link} / {message} in at the cursor. */
+function ValueInput({ value, max, busy, hint, onChange }: {
+  value: string; max: number; busy: boolean; hint?: boolean; onChange: (v: string) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  const add = (tag: string) => {
+    const el = ref.current;
+    const at = el && el.selectionStart !== null ? el.selectionStart : value.length;
+    const end = el && el.selectionEnd !== null ? el.selectionEnd : at;
+    const pad = at > 0 && !/\s$/.test(value.slice(0, at)) ? ' ' : '';
+    const next = (value.slice(0, at) + pad + tag + value.slice(end)).slice(0, max);
+    onChange(next);
+    const pos = at + pad.length + tag.length;
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(pos, pos); });
+  };
+  const tags: [string, string, string][] = [['{name}', 'Name', 'fa-user'], ['{link}', 'Project link', 'fa-link'], ...(hint ? [['{message}', 'Message', 'fa-message'] as [string, string, string]] : [])];
+  return (
+    <>
+      <input ref={ref} value={value} maxLength={max} disabled={busy} onChange={(e) => onChange(e.target.value)} />
+      <div className="wa-file-row" style={{ marginTop: 6 }}>
+        <small className="muted">Add value:</small>
+        {tags.map(([tag, label, icon]) => (
+          <button key={tag} type="button" className="adm-btn ghost sm" disabled={busy} onClick={() => add(tag)} title={`Put ${tag} here`}>
+            <i className={`fas ${icon}`} /> {label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /**
  * Picker + values of an approved template. `ownFile` (fallback only): the message's own file kind — a template
  * whose header takes that kind uses the message's file, no second upload. `hint` adds {message} help.
@@ -151,13 +182,13 @@ function TplFields({ s, set, templates, busy, flash, ownFile, hint }: {
       {s.headerParams.map((v, j) => (
         <div key={`h${j}`} className="adm-field">
           <label>Header value {`{{${j + 1}}}`} {tags}</label>
-          <input value={v} maxLength={60} disabled={busy} onChange={(e) => set({ headerParams: s.headerParams.map((x, k) => (k === j ? e.target.value : x)) })} />
+          <ValueInput value={v} max={60} busy={busy} hint={hint} onChange={(nv) => set({ headerParams: s.headerParams.map((x, k) => (k === j ? nv : x)) })} />
         </div>
       ))}
       {s.params.map((v, j) => (
         <div key={j} className="adm-field">
           <label>Value {`{{${j + 1}}}`} {tags}</label>
-          <input value={v} maxLength={1000} disabled={busy} onChange={(e) => set({ params: s.params.map((x, k) => (k === j ? e.target.value : x)) })} />
+          <ValueInput value={v} max={1000} busy={busy} hint={hint} onChange={(nv) => set({ params: s.params.map((x, k) => (k === j ? nv : x)) })} />
         </div>
       ))}
       {tpl && tpl.urlVars > 0 && (

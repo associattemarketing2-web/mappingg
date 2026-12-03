@@ -9,6 +9,7 @@ import { parseEnquireRequest } from '@/lib/enquire-request';
 import { optInSummary } from '@/lib/consent';
 import { siteVisitSlot } from '@/lib/site-visit';
 import { guardProjectAccess, siteVisitAllowed } from '@/lib/subscriptions/guards';
+import { CP_SOURCE } from '@/lib/cp-enquiries';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,9 +54,14 @@ export async function POST(req: NextRequest) {
   const email = String(me.email || user.email);
   const whatsapp = whatsappOf(me.mobile);
   const role = ['buyer', 'agent', 'developer'].includes(String(me.role)) ? String(me.role) : 'buyer';
+  // A channel partner's "Know more" is not a sales lead: it is recorded for the super
+  // admin's "Channel partners" tab (app/api/admin/cp-enquiries), kept out of Leads / the CRM,
+  // and the partner just gets the project's details (no "we'll contact you" mail).
+  // A site-visit booking from a partner is a real lead, though — it goes to Leads as before.
+  const isPartner = role === 'agent' && !site_visit;
 
   const leads = db.collection<{ _id: string; [k: string]: unknown }>('leads');
-  const existing = await leads.findOne({ account_id: user.id, pin_id }, { projection: { id: 1 } });
+  const existing = await leads.findOne({ account_id: user.id, pin_id }, { projection: { id: 1, source: 1 } });
   const now = new Date().toISOString();
   // "Book Site Visit": the picked day + time are saved on the same lead so the CRM
   // shows the appointment next to the project (a new booking replaces the old one).
@@ -66,17 +72,20 @@ export async function POST(req: NextRequest) {
     // the repeat so the CRM shows how often (and when last) they asked.
     // A new explicit opt-in is saved; a repeat without one never removes an earlier choice.
     const optIn = consent.call || consent.whatsapp ? { consent } : {};
-    await leads.updateOne({ id: existing.id }, { $set: { last_enquired_at: now, updated_at: now, ...optIn, ...visit }, $inc: { enquiry_clicks: 1 } });
+    await leads.updateOne({ id: existing.id }, { $set: { last_enquired_at: now, updated_at: now, ...optIn, ...visit, ...(!isPartner && existing.source === CP_SOURCE ? { source: 'Signed-in account' } : {}) }, $inc: { enquiry_clicks: 1 } });
   } else {
     const id = randomUUID();
     await leads.insertOne({
       _id: id, id, pin_id, role, name, whatsapp, email, consent,
-      source: 'Signed-in account', account_id: user.id, status: 'new', notes: '',
+      source: isPartner ? CP_SOURCE : 'Signed-in account', account_id: user.id, status: 'new', notes: '',
       enquiry_clicks: 1, last_enquired_at: now, ...visit,
       created_at: now, updated_at: now,
     });
   }
   const project = String(pin.title || `#${pin.number ?? ''}`);
+  if (isPartner) {
+    return NextResponse.json({ data: { ok: true, lead: false, partner: true, project } }, { headers: { 'Cache-Control': 'private, no-store' } });
+  }
   if (!existing || site_visit) {
     pushToCrm({ name, mobile: whatsapp, email, project, builder: String(pin.developer || ''), source: site_visit ? 'Map "Book Site Visit" (signed-in account)' : 'Map "Enquire now" (signed-in account)', page: pageOf(req), extra: [['Account type', role], ['Opted in to', optInSummary(consent)], ...(site_visit ? [['Site visit', slot || 'Not chosen'] as [string, string]] : [])], ip: visitorIp(req) });
     notifyAdmin(`${site_visit ? 'Site visit request' : 'New enquiry'}: ${project} — ${name}`, {

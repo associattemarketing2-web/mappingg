@@ -3,6 +3,7 @@ import { getDb, type Db } from './mongodb';
 import { MEDIA_FIELDS } from './pin-media';
 import { PHONE_ERROR, normalizePhone } from './phone';
 import { bustTable } from './data-cache';
+import { isLivePin, stageSet, withStaged } from './pin-staging';
 
 // Our documents use string uuid _id values (not ObjectId), so we type
 // collections loosely to keep the driver's strict _id typing out of the way.
@@ -265,6 +266,8 @@ export async function runDbOp(op: DbOp, isAuthed: boolean, opts: RunDbOpts = {})
           }
         }
         const projection = buildProjection(op.columns);
+        // A developer's own pins come back with their staged edits on top (lib/pin-staging).
+        if (devPins && projection) projection.pending_changes = 1;
         // Inline base64 images come back as md5 digests computed in Postgres
         // (callers turn them into /api/media URLs), never as megabytes of data.
         const mediaDigest = MEDIA_FIELDS[op.table]
@@ -276,7 +279,8 @@ export async function runDbOp(op: DbOp, isAuthed: boolean, opts: RunDbOpts = {})
           let cursor = coll.find(query, { ...(projection ? { projection } : {}), mediaDigest });
           if (op.order) cursor = cursor.sort({ [op.order.col]: op.order.ascending ? 1 : -1 });
           if (op.limit != null) cursor = cursor.limit(op.limit);
-          return (await cursor.toArray()).map((d) => clean(d as Record<string, unknown>));
+          const rows = (await cursor.toArray()).map((d) => clean(d as Record<string, unknown>));
+          return devPins ? rows.map((r) => withStaged(r as Record<string, unknown>)) : rows;
         };
         if (!canCache) return answer(await load());
 
@@ -344,10 +348,25 @@ export async function runDbOp(op: DbOp, isAuthed: boolean, opts: RunDbOpts = {})
           delete patch.owner_user_id;
           // Developers can't turn highlighting on or off; the admin's setting stays.
           delete patch.highlighted;
-          patch.submitted_at = patch.updated_at;
-          patch.pending_review = true;
-          patch.rejected = false;
-          patch.hidden = true;
+          // A live project keeps its approved version on the map: the edit is staged
+          // (lib/pin-staging) until the super admin approves it. A project that is not
+          // live yet is edited directly and stays hidden until approved.
+          const stamp = String(patch.updated_at);
+          const mine = await coll.find(query).toArray();
+          for (const doc of mine as Record<string, unknown>[]) {
+            if (isLivePin(doc)) {
+              await coll.updateOne({ _id: String(doc._id) }, { $set: stageSet(doc, patch, stamp) });
+            } else {
+              await captureHistory(db, doc, 'update');
+              await coll.updateOne({ _id: String(doc._id) }, { $set: { ...patch, submitted_at: stamp, pending_review: true, rejected: false, hidden: true } });
+            }
+          }
+          invalidateTable(op.table);
+          if (op.returning || op.single) {
+            const rows = (await coll.find(query).toArray()).map((d) => withStaged(clean(d as Record<string, unknown>) as Record<string, unknown>));
+            return { data: op.single ? rows[0] ?? null : rows, error: null, status: 200 };
+          }
+          return { data: null, error: null, status: 200 };
         } else if (op.table === 'pins' && patch.hidden === false) {
           // Staff publishing a pin from the Map Editor ("Show on public map")
           // doubles as approving a developer's pending submission: making it

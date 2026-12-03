@@ -9,6 +9,8 @@ import LandForm, { LandDetails, LandStatusPill, areaText, fieldsOf, landDate, ty
 
 interface Partner { id: string; name: string; email: string; mobile: string; agency: string; can_add_land: boolean; verified: boolean }
 type Filter = 'pending' | 'approved' | 'rejected' | 'all';
+// Waiting for the super admin: a new / edited listing, or a partner's delete request.
+const waiting = (l: LandRow) => l.status === 'pending' || !!l.delete_requested_at;
 
 export default function LandsPanel({ flash, isOwner, onPendingChange }: {
   flash: (m: string, e?: boolean) => void;
@@ -35,15 +37,15 @@ export default function LandsPanel({ flash, isOwner, onPendingChange }: {
       const list: LandRow[] = Array.isArray(b.data) ? b.data : [];
       setRows(list); setPartners(Array.isArray(b.partners) ? b.partners : []);
       // Open on "All" when nothing is waiting.
-      if (!list.some((l) => l.status === 'pending')) setFilter((f) => (f === 'pending' ? 'all' : f));
+      if (!list.some(waiting)) setFilter((f) => (f === 'pending' ? 'all' : f));
     } catch (e) { setRows([]); flash(e instanceof Error ? e.message : 'Could not load land', true); }
   }
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (rows) onPendingChange?.(rows.filter((l) => l.status === 'pending').length); }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (rows) onPendingChange?.(rows.filter(waiting).length); }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const replace = (l: LandRow) => setRows((x) => (x || []).map((y) => (y.id === l.id ? l : y)));
 
-  async function review(l: LandRow, decision: 'approve' | 'reject' | 'reset', note = '') {
+  async function review(l: LandRow, decision: 'approve' | 'reject' | 'reset' | 'keep', note = '') {
     setBusy(true);
     try {
       const r = await fetch('/api/admin/lands', {
@@ -53,7 +55,7 @@ export default function LandsPanel({ flash, isOwner, onPendingChange }: {
       const b = await r.json();
       if (!r.ok) throw new Error(b?.error?.message || 'Failed');
       replace(b.data); setRejectFor(null); setReason('');
-      flash(decision === 'approve' ? 'Approved — developers can see this land now' : decision === 'reject' ? 'Marked not approved — the partner sees your reason' : 'Moved back to waiting approval');
+      flash(decision === 'keep' ? 'Delete request not approved — the land stays' : decision === 'approve' ? 'Approved — developers can see this land now' : decision === 'reject' ? 'Marked not approved — the partner sees your reason' : 'Moved back to waiting approval');
     } catch (e) { flash(e instanceof Error ? e.message : 'Failed', true); } finally { setBusy(false); }
   }
 
@@ -93,9 +95,10 @@ export default function LandsPanel({ flash, isOwner, onPendingChange }: {
     } catch (e) { flash(e instanceof Error ? e.message : 'Failed', true); } finally { setBusy(false); }
   }
 
-  const count = (s: Filter) => (rows || []).filter((l) => s === 'all' || l.status === s).length;
+  const inFilter = (l: LandRow, s: Filter) => s === 'all' || (s === 'pending' ? waiting(l) : l.status === s);
+  const count = (s: Filter) => (rows || []).filter((l) => inFilter(l, s)).length;
   const t = q.trim().toLowerCase();
-  const shown = (rows || []).filter((l) => (filter === 'all' || l.status === filter)
+  const shown = (rows || []).filter((l) => inFilter(l, filter)
     && (!t || [l.title, l.location, l.city, l.land_type, l.cp_name, l.cp_email, l.cp_mobile, l.cp_agency, l.survey_no].some((v) => v && v.toLowerCase().includes(t))));
   const pt = pq.trim().toLowerCase();
   const shownPartners = partners.filter((p) => !pt || [p.name, p.email, p.mobile, p.agency].some((v) => v && v.toLowerCase().includes(pt)));
@@ -175,6 +178,15 @@ export default function LandsPanel({ flash, isOwner, onPendingChange }: {
                         <i className={`fas fa-chevron-${open === l.id ? 'up' : 'down'}`} />
                       </button>
                       {l.status === 'rejected' && l.review_note && <p className="land-reject"><i className="fas fa-circle-info" /> Reason: {l.review_note}</p>}
+                      {l.delete_requested_at && (
+                        <div className="land-reject" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                          <span><i className="fas fa-trash" /> The partner asked to delete this land ({landDate(l.delete_requested_at)}).</span>
+                          {isOwner && <>
+                            <button type="button" className="adm-btn danger sm" disabled={busy} onClick={() => remove(l)}><i className="fas fa-check" /> Approve delete</button>
+                            <button type="button" className="adm-btn ghost sm" disabled={busy} onClick={() => review(l, 'keep')}><i className="fas fa-rotate-left" /> Keep it</button>
+                          </>}
+                        </div>
+                      )}
                       {open === l.id && (
                         <div className="land-body">
                           <LandDetails l={l} showContact />

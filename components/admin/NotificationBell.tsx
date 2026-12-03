@@ -20,7 +20,7 @@ const ICON: Record<string, string> = {
   project_added: 'fa-map-pin', project_edited: 'fa-pen', project_deleted: 'fa-trash', project_delete_requested: 'fa-trash-can',
   project_approved: 'fa-circle-check', project_rejected: 'fa-circle-xmark', project_delete_approved: 'fa-trash',
   project_delete_rejected: 'fa-rotate-left', project_admin_edit: 'fa-pen-to-square', project_assigned: 'fa-user-tag', project_unassigned: 'fa-user-minus',
-  land_added: 'fa-mountain-sun', land_edited: 'fa-mountain-sun', land_deleted: 'fa-trash', land_approved: 'fa-circle-check', land_rejected: 'fa-circle-xmark', land_access: 'fa-key',
+  land_added: 'fa-mountain-sun', land_edited: 'fa-mountain-sun', land_deleted: 'fa-trash', land_delete_requested: 'fa-trash', land_delete_kept: 'fa-rotate-left', land_approved: 'fa-circle-check', land_rejected: 'fa-circle-xmark', land_access: 'fa-key',
   signup: 'fa-user-plus', approved: 'fa-user-check', rejected: 'fa-user-xmark', reset: 'fa-hourglass-half', access: 'fa-key',
   role_changed: 'fa-id-badge', profile_edited: 'fa-user-pen', password_reset: 'fa-lock', deleted: 'fa-user-slash',
   contact: 'fa-envelope', enquiry: 'fa-comment-dots',

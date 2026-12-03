@@ -66,6 +66,9 @@ function pinFieldsFrom(p: Doc, lat: number, lng: number): Doc {
   return {
     title: String(p.project_name || '').trim(),
     developer: String(p.developer_name || '').trim(),
+    mandate_company: String(p.mandate_company || '').trim(),
+    sourcing_manager_name: String(p.sourcing_manager_name || '').trim(),
+    sourcing_manager_phone: String(p.sourcing_manager_phone || '').trim(),
     location: [p.locality, p.city].map((x) => String(x || '').trim()).filter(Boolean).join(', '),
     type: String(p.project_type || '').trim(),
     status: mapStatus(p),

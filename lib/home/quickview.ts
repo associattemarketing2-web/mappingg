@@ -28,6 +28,16 @@ export interface QuickView extends ProjectCardData {
   floorPlans: string[];
   paymentPlan: string;
   tour360: string;
+  /** Payment plans the project offers: type ("Construction Linked Plan (CLP)", "20:80", the team's own…), details and image. Public. */
+  paymentPlans: { type: string; details: string; image: string }[];
+  /** Just their types, for the short "CLP · 20:80" line. */
+  paymentPlanTypes: string[];
+  /** CP ladder (commission slabs) files — approved channel partners only (app/api/project-quickview). */
+  cpLadder: string[];
+  /** The map pin's id — "/map?pin=<id>" opens the project in the live map. */
+  pinId: string;
+  /** The project's Google Drive / Dropbox folder (brochure, floor plans). Everyone, view only. */
+  driveFolder: string;
   facts: { k: string; v: string }[];
   configs: string[];
   units: UnitRow[];
@@ -37,6 +47,7 @@ export interface QuickView extends ProjectCardData {
 
 type Doc = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isFinite(v) ? String(v) : '');
+const httpsUrl = (v: unknown) => (/^https:\/\//.test(str(v)) ? str(v) : '');
 /** A public file link: an https URL, or a published Projects Intake file (/api/partners/storage?bucket=project-media…&public=1). */
 const mediaUrl = (v: unknown) => {
   const s = str(v);
@@ -71,7 +82,7 @@ const readIntake = cachedRead('quickview-intake', ['projects', 'pins'], 600, asy
   // Public fields only.
   const keep = ['towers', 'floors', 'total_units', 'land_area_acres', 'gallery_urls', 'cover_image_url', 'amenities',
     'green_certification', 'green_rating', 'brochure_url', 'configurations', 'short_description', 'key_usps',
-    'unit_mix', 'floor_plan_urls', 'payment_plan_url', 'tour_360_url', 'youtube_url', 'area_unit'];
+    'unit_mix', 'floor_plan_urls', 'payment_plan_url', 'tour_360_url', 'youtube_url', 'area_unit', 'media_folder_link', 'brochure_link', 'floor_plan_link', 'payment_plan_link', 'cp_ladder_urls', 'payment_plans', 'payment_plan_types'];
   return Object.fromEntries(keep.map((k) => [k, p[k] ?? null]));
 });
 
@@ -127,13 +138,16 @@ export async function getQuickView(number: number): Promise<QuickView | null> {
     .slice(0, 12);
 
   const usp = str(pin.key_usp) || str(intake?.key_usps);
-  const amenities = list(intake?.amenities).map(str).filter(Boolean);
-  const highlights = [
-    card.locality && `Prime ${card.locality} location`,
-    amenities.length ? `${amenities.length}+ lifestyle amenities` : '',
-    configs.length ? `Spacious ${configs.join(', ')}` : '',
-    ...usp.split(/\s*[|•;\n]\s*/).filter((s) => s && s.length <= 60),
-  ].filter(Boolean).slice(0, 4) as string[];
+  // Key highlights: only the project's own Key USPs, as entered — never lines made up from
+  // other fields ("Prime … location", "N+ amenities", "Spacious 3 BHK…"), so the panel
+  // matches the project page. No USPs → the section is left out.
+  const highlights = usp.split(/\s*[|•;\n]\s*/).filter((s) => s && s.length <= 60).slice(0, 4);
+
+  // Payment plans (type + details); projects published before details existed only have types.
+  const paymentPlans = (list(intake?.payment_plans).length
+    ? list(intake?.payment_plans).map((r) => ({ type: str((r as Doc)?.type).slice(0, 60), details: str((r as Doc)?.details).slice(0, 300), image: mediaUrl((r as Doc)?.image_url) }))
+    : list(intake?.payment_plan_types).map((t) => ({ type: str(t).slice(0, 60), details: '', image: '' })))
+    .filter((p) => p.type || p.details || p.image).slice(0, 10);
 
   const ytOk = (u: string) => (/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(u) ? u : '');
   return {
@@ -146,10 +160,20 @@ export async function getQuickView(number: number): Promise<QuickView | null> {
     logo,
     photos: photos.slice(0, 10),
     video: ytOk(str(pin.youtube_video_url)) || ytOk(str(intake?.youtube_url)),
-    brochure: mediaUrl(intake?.brochure_url) || mediaUrl(raw.brochure_url),
-    floorPlans: [...new Set([...list(intake?.floor_plan_urls), ...list(raw.floor_plan_urls)].map(mediaUrl))].filter(Boolean).slice(0, 10),
-    paymentPlan: mediaUrl(intake?.payment_plan_url),
+    // An uploaded file first, else the Google Drive link the team pasted (everyone, view only).
+    brochure: mediaUrl(intake?.brochure_url) || mediaUrl(raw.brochure_url) || httpsUrl(intake?.brochure_link),
+    floorPlans: (() => {
+      const files = [...new Set([...list(intake?.floor_plan_urls), ...list(raw.floor_plan_urls)].map(mediaUrl))].filter(Boolean).slice(0, 10);
+      const link = httpsUrl(intake?.floor_plan_link);
+      return files.length ? files : link ? [link] : [];
+    })(),
+    paymentPlan: mediaUrl(intake?.payment_plan_url) || httpsUrl(intake?.payment_plan_link),
     tour360: /^https:\/\//.test(str(intake?.tour_360_url)) ? str(intake?.tour_360_url) : '',
+    pinId: String((pin as { id?: unknown }).id || ''),
+    paymentPlans,
+    paymentPlanTypes: [...new Set(paymentPlans.map((p) => p.type).filter(Boolean))],
+    cpLadder: list(intake?.cp_ladder_urls).map(mediaUrl).filter(Boolean).slice(0, 10),
+    driveFolder: /^https:\/\/(drive\.google\.com|docs\.google\.com|(www\.)?dropbox\.com)\//i.test(str(intake?.media_folder_link)) ? str(intake?.media_folder_link) : '',
     facts,
     configs,
     units: unitRows,

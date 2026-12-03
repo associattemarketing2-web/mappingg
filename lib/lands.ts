@@ -9,7 +9,8 @@ import { parseLatLng } from './maps-link';
 //   • A CP can add land only after the super admin switches it on for them
 //     (Accounts → partner → "Can add land" → users.can_add_land = true).
 //   • A CP sees and edits only the land they added. Every new listing — and every
-//     edit — waits for super-admin approval (status 'pending').
+//     edit — waits for super-admin approval (status 'pending'). Deleting is only a
+//     request (delete_requested_at): the super admin deletes it or keeps it.
 //   • Approved land is shown to approved developers (Developer panel → Land),
 //     with the CP's name and number so the developer can reach them.
 //   • The super admin (and employees with the Accounts permission) see all land;
@@ -43,6 +44,8 @@ export interface Land {
   review_note: string;
   reviewed_at?: string;
   reviewed_by?: string;
+  /** The CP asked to delete it — waits for the super admin (delete, or keep). */
+  delete_requested_at?: string;
   cp_id: string;
   cp_name: string;
   cp_email: string;

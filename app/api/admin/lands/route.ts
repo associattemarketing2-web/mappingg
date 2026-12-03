@@ -42,7 +42,7 @@ export async function GET() {
 
 const reviewSchema = z.object({
   id: z.string().min(1).max(80),
-  decision: z.enum(['approve', 'reject', 'reset']),
+  decision: z.enum(['approve', 'reject', 'reset', 'keep']),
   note: z.string().trim().max(1000).optional().default(''),
 });
 
@@ -52,6 +52,15 @@ export async function PATCH(req: NextRequest) {
   const parsed = reviewSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail('Invalid request');
   const { id, decision, note } = parsed.data;
+  if (decision === 'keep') {
+    // The partner asked to delete it; the super admin keeps it (Delete removes it instead).
+    const cur = await getLand(id);
+    if (!cur) return fail('Land not found', 404);
+    const db = await getDb();
+    await db.collection('lands').updateOne({ id }, { $set: { delete_requested_at: '' } });
+    await logActivity({ user_id: cur.cp_id, email: cur.cp_email, name: cur.cp_name, role: 'agent', actor: me.email, type: 'land_delete_kept', detail: `Delete request not approved — land kept: ${cur.title}` });
+    return NextResponse.json({ data: await getLand(id) });
+  }
   if (decision === 'reject' && !note) return fail('Please write a reason — the partner will see it.');
   const land = await reviewLand(id, decision, note, me.email);
   if (!land) return fail('Land not found', 404);

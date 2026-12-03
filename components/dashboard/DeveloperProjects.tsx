@@ -28,6 +28,8 @@ interface MyProject {
   delete_requested?: boolean;
   /** Why the super admin kept it, after declining a delete request. */
   delete_note?: string;
+  /** An edit is waiting for approval; the map still shows the approved version. */
+  live_while_review?: boolean;
 }
 
 const STATUSES = [
@@ -509,6 +511,12 @@ export default function DeveloperProjects({ onEditAll }: { onEditAll?: (pinId: s
                     <td>{p.type || '—'}</td>
                     <td>
                       <span className="adm-badge" style={{ background: badge.bg, color: badge.fg }}>{badge.label}</span>
+                      {p.live_while_review && (
+                        <small style={{ display: 'block', marginTop: 4, color: '#6b746e', fontSize: 12, maxWidth: 260 }}>Your changes are waiting for approval — the map shows the approved version until then.</small>
+                      )}
+                      {p.review === 'live' && p.review_note && (
+                        <small style={{ display: 'block', marginTop: 4, color: '#b42318', fontSize: 12, maxWidth: 260 }}>Last changes not approved: {p.review_note} — the live version stays.</small>
+                      )}
                       {p.review === 'rejected' && p.review_note && (
                         <small style={{ display: 'block', marginTop: 4, color: '#b42318', fontSize: 12, maxWidth: 260 }}>Reason: {p.review_note} — edit the project to send it again.</small>
                       )}

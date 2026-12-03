@@ -6,6 +6,7 @@ import { getPublicSettings } from '@/lib/site-settings';
 import { dayKeyIST, lastWeeks, perDay, perWeek } from '@/lib/insights';
 import { cityFrom, CITY_LABELS, type CityKey } from '@/lib/seo/city';
 import { placesOf } from '@/lib/seo/entities';
+import { CP_SOURCE } from '@/lib/cp-enquiries';
 
 type Activity = { kind: string; title: string; detail: string; at: string };
 /** % growth of a running total this month: added this month vs the total at its start. */
@@ -52,7 +53,8 @@ export async function GET() {
     const [leads, contactLeads] = await Promise.all([db.collection('leads').countDocuments(mine), db.collection('contact_leads').countDocuments(mine)]);
     return NextResponse.json({ data: { dbOk: true, leads, enquiriesTotal: leads + contactLeads } });
   }
-  const leadScope = {};
+  // Channel partners' "Know more" clicks are not leads (lib/cp-enquiries).
+  const leadScope = { source: { $ne: CP_SOURCE } };
   try {
     const db = await getDb();
     // One parallel wave instead of ~6 sequential round-trips. The row lists the

@@ -25,7 +25,8 @@ export async function createManualSubmission(builderId) {
 async function copyMedia(cur) {
   const map = { ...(cur.published_media || {}) };
   const all = [cur.cover_image_path, ...(cur.gallery_paths || []), cur.brochure_path, cur.rera_qr_path,
-    ...(cur.floor_plan_paths || []), cur.payment_plan_path].filter(Boolean);
+    ...(cur.floor_plan_paths || []), cur.payment_plan_path, ...(cur.cp_ladder_paths || []),
+    ...(cur.payment_plans || []).map(r => r && r.image)].filter(Boolean);
   for (const p of all) {
     if (map[p]) continue;
     const { data: blob, error: e1 } = await ctx.client.storage.from('submission-media').download(p);
@@ -42,7 +43,10 @@ async function copyMedia(cur) {
     brochure_url: cur.brochure_path ? map[cur.brochure_path] : null,
     rera_qr_url: cur.rera_qr_path ? map[cur.rera_qr_path] : null,
     floor_plan_urls: (cur.floor_plan_paths || []).map(p => map[p]).filter(Boolean),
-    payment_plan_url: cur.payment_plan_path ? map[cur.payment_plan_path] : null
+    payment_plan_url: cur.payment_plan_path ? map[cur.payment_plan_path] : null,
+    cp_ladder_urls: (cur.cp_ladder_paths || []).map(p => map[p]).filter(Boolean),
+    // Each payment plan's image: its uploaded path → the published link.
+    payment_plan_images: Object.fromEntries((cur.payment_plans || []).filter(r => r && r.image && map[r.image]).map(r => [r.image, map[r.image]]))
   };
 }
 
@@ -118,7 +122,12 @@ export async function renderReview(page, id) {
       if (error) throw error;
       return path;
     },
-    onChange: () => { dirty = true; updateSide(); }
+    onChange: () => { dirty = true; updateSide(); },
+    // An uploaded (or removed) brochure, floor plan, photo… is saved at once — no Save click needed.
+    onFiles: async () => {
+      if (busy) return;
+      if (await save(true)) toast(sub.published_project_id ? 'File saved. Press Publish update to show it on the map.' : 'File saved.');
+    }
   });
 
   // ------------------------------------------------------------ side panel
@@ -187,6 +196,33 @@ export async function renderReview(page, id) {
       syncDevCard(current().developer_name);
     })
     .catch(() => { devSelect.options[0].textContent = 'Could not load developers'; });
+  // Mandate company suggestions: names already used on other projects,
+  // so one company holding many projects is always typed the same way.
+  let mandateNames = [];
+  (async () => {
+    try {
+      const { data } = await (await fetch('/api/mandate-companies', { credentials: 'same-origin' })).json();
+      mandateNames = Array.isArray(data) ? data : [];
+      fillMandateList();
+    } catch { /* suggestions only */ }
+  })();
+  // Payment plan types added on other projects (the "Add" box) join the dropdown.
+  (async () => {
+    try {
+      const { data } = await (await fetch('/api/payment-plan-types', { credentials: 'same-origin' })).json();
+      form.setOptions('payment_plans', data);
+    } catch { /* the standard plans are still there */ }
+  })();
+  function fillMandateList() {
+    const dl = document.getElementById('dl_mandate_company');
+    if (!dl) return;
+    const seen = new Map();
+    for (const n of mandateNames) {
+      const name = String(n || '').replace(/\s+/g, ' ').trim();
+      if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+    }
+    dl.innerHTML = [...seen.values()].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}"></option>`).join('');
+  }
   devSelect.addEventListener('change', () => {
     const d = developers.find(x => x.id === devSelect.value);
     if (!d) return syncDevCard(current().developer_name);
@@ -259,11 +295,13 @@ export async function renderReview(page, id) {
   }
 
   async function save(quiet = false) {
-    const bad = form.invalidNumbers();
-    if (bad.length) { toast(`Numbers only in: ${bad.join(', ')}`, 'bad'); return false; }
+    // A wrong number / phone in one box doesn't block the rest (e.g. the sourcing manager):
+    // that box keeps its last saved value and the team is told to fix it.
+    const bad = form.invalidFields();
     const vals = form.getValues();
     const payload = {};
     for (const k of SAVE_KEYS) payload[k] = vals[k] === undefined ? null : vals[k];
+    for (const b of bad) if (b.key in payload) payload[b.key] = sub[b.key] ?? null;
     payload.flags = form.getFlags();
     payload.not_public = form.getNotPublic();
     const { data, error } = await ctx.client.from('project_submissions').update(payload).eq('id', sub.id).select('*').single();
@@ -272,7 +310,8 @@ export async function renderReview(page, id) {
     dirty = false;
     updateSide();
     loadTimeline();
-    if (!quiet) toast('Saved');
+    if (bad.length) { toast(`Saved — except ${bad.map(b => b.label).join(', ')} (numbers only). Fix it and save again.`, 'bad'); form.focusField(bad[0].key); }
+    else if (!quiet) toast('Saved');
     return true;
   }
 

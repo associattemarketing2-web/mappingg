@@ -28,6 +28,7 @@ import ShareLinkButton from './ShareLinkButton';
 import { PushToggle } from '../PushToggle';
 import { PageHead, StatCard } from './PageHead';
 import LandsPanel from './LandsPanel';
+import CpEnquiriesPanel from './CpEnquiriesPanel';
 import OverviewMap, { loadProjectIndex, matchProjects, type ProjectHit } from './OverviewMap';
 import { FULL_EDIT_EVENT, requestFullEdit, submissionForPin } from './fullEdit';
 import { ChartCard, DayHeatmap, Donut, HBars, STATUS_META, StatTile, StatusStack, TYPE_COLORS, WeekColumns, dayStats } from './SeoCharts';
@@ -66,6 +67,7 @@ const TAB_META: Record<string, { label: string; icon: string; desc: string }> = 
   buyerleads: { label: 'Buyer leads', icon: 'fa-people-roof', desc: 'Buyer requirements & lead sources' },
   accounts: { label: 'Accounts', icon: 'fa-users', desc: 'Buyer, developer & partner sign-ups' },
   lands: { label: 'Land', icon: 'fa-mountain-sun', desc: 'Land listed by channel partners — approve & partner access' },
+  cpactivity: { label: 'Channel partners', icon: 'fa-user-tie', desc: 'Projects channel partners opened with "Know more" on the map' },
   backups: { label: 'Backups', icon: 'fa-database', desc: 'Backups & recycle bin' },
   blogs: { label: 'Blogs', icon: 'fa-newspaper', desc: 'Write & publish SEO articles' },
   employees: { label: 'Employees', icon: 'fa-users-gear', desc: 'Teammates & their access' },
@@ -81,7 +83,7 @@ const TAB_META: Record<string, { label: string; icon: string; desc: string }> = 
 // permissions and "Edit all details" work as before.
 const NAV: { key: string; label: string; icon: string; tabs: string[] }[] = [
   { key: 'overview', label: 'Overview', icon: 'fa-house', tabs: ['dashboard'] },
-  { key: 'mapproj', label: 'Map & Projects', icon: 'fa-map', tabs: ['map', 'pinsdata', 'intake', 'projects', 'lands'] },
+  { key: 'mapproj', label: 'Map & Projects', icon: 'fa-map', tabs: ['map', 'pinsdata', 'intake', 'projects', 'lands', 'cpactivity'] },
   { key: 'leads', label: 'CRM & Leads', icon: 'fa-user-group', tabs: ['leads', 'events', 'buyerleads', 'accounts'] },
   { key: 'developers', label: 'Developers', icon: 'fa-building', tabs: ['developers'] },
   { key: 'content', label: 'Content & SEO', icon: 'fa-file-lines', tabs: ['blogs', 'seo'] },
@@ -2689,6 +2691,8 @@ const EVENT_META: Record<string, { icon: string; tone: string; label: string; gr
   land_added: { icon: 'fa-mountain-sun', tone: 'green', label: 'Land added', group: 'projects' },
   land_edited: { icon: 'fa-mountain-sun', tone: 'blue', label: 'Land edited', group: 'projects' },
   land_deleted: { icon: 'fa-mountain-sun', tone: 'red', label: 'Land deleted', group: 'projects' },
+  land_delete_requested: { icon: 'fa-trash', tone: 'amber', label: 'Land delete requested', group: 'projects' },
+  land_delete_kept: { icon: 'fa-rotate-left', tone: 'green', label: 'Land delete not approved', group: 'projects' },
   land_approved: { icon: 'fa-circle-check', tone: 'green', label: 'Land approved', group: 'projects' },
   land_rejected: { icon: 'fa-circle-xmark', tone: 'red', label: 'Land not approved', group: 'projects' },
   land_access: { icon: 'fa-key', tone: 'blue', label: 'Land access changed', group: 'admin' },
@@ -2772,7 +2776,7 @@ function AccountsPanel({ flash, isOwner, onPendingChange, focusId, onFocusDone, 
   const [rows, setRows] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
-  const [filter, setFilter] = usePersistedState<'all' | Account['role'] | 'pending' | 'rejected'>('accounts.filter', 'all');
+  const [filter, setFilter] = usePersistedState<'all' | Account['role'] | 'pending' | 'rejected'>('accounts.filter', 'all', ['all', 'buyer', 'developer', 'agent', 'pending', 'rejected']);
   const [loc, setLoc] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [rejecting, setRejecting] = useState(false);
@@ -3909,10 +3913,10 @@ export default function AdminApp({ user }: { user: AdminUser }) {
   const { flash, node: toastNode } = useToast();
 
   const visible = isOwner
-    ? ['dashboard', 'map', 'pinsdata', 'developers', 'projects', 'intake', 'leads', 'events', 'buyerleads', 'whatsapp', 'walinked', 'accounts', 'lands', 'blogs', 'employees', 'hr', 'backups', 'devapi', 'subscriptions', 'seo', 'settings', 'profile']
+    ? ['dashboard', 'map', 'pinsdata', 'developers', 'projects', 'intake', 'leads', 'events', 'buyerleads', 'whatsapp', 'walinked', 'accounts', 'lands', 'cpactivity', 'blogs', 'employees', 'hr', 'backups', 'devapi', 'subscriptions', 'seo', 'settings', 'profile']
     // Employees get no site-wide Dashboard overview — they open straight on their
     // leads (only the ones transferred to them), plus any other tab the super admin granted.
-    : [...GRANTABLE.map((g) => g.key).filter((k) => user.permissions.includes(k)).sort((a, b) => Number(b === 'leads') - Number(a === 'leads')).flatMap((k) => (k === 'intake' ? ['projects', 'intake'] : k === 'leads' ? ['leads', 'events'] : k === 'map' ? ['map', 'pinsdata', 'developers'] : k === 'whatsapp' ? ['whatsapp', 'walinked'] : k === 'accounts' ? ['accounts', 'lands'] : [k])), 'hr', 'profile'];
+    : [...GRANTABLE.map((g) => g.key).filter((k) => user.permissions.includes(k)).sort((a, b) => Number(b === 'leads') - Number(a === 'leads')).flatMap((k) => (k === 'intake' ? ['projects', 'intake'] : k === 'leads' ? ['leads', 'events'] : k === 'map' ? ['map', 'pinsdata', 'developers'] : k === 'whatsapp' ? ['whatsapp', 'walinked'] : k === 'accounts' ? ['accounts', 'lands', 'cpactivity'] : [k])), 'hr', 'profile'];
 
   const navGroups = NAV.map((g) => ({ ...g, tabs: g.tabs.filter((k) => visible.includes(k)) })).filter((g) => g.tabs.length);
   const [tab, setTab] = useState(visible[0] || 'dashboard');
@@ -4365,6 +4369,12 @@ export default function AdminApp({ user }: { user: AdminUser }) {
             <div className="pg-wrap">
               <PageHead icon="fa-mountain-sun" title="Land" sub="Land parcels channel partners add. Approve a listing to show it to developers; choose which partners may add land." />
               <LandsPanel flash={flash} isOwner={isOwner} />
+            </div>
+          )}
+          {tab === 'cpactivity' && (
+            <div className="pg-wrap">
+              <PageHead icon="fa-user-tie" title="Channel partners" sub={'Which projects each channel partner opened with "Know more" on the live map. These are not leads, so they never show in Leads.'} />
+              <CpEnquiriesPanel flash={flash} />
             </div>
           )}
           {tab === 'accounts' && (

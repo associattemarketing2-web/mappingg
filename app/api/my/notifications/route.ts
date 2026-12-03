@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
+import { markStaged, stagedChanges } from '@/lib/pin-staging';
 import { listActivity } from '@/lib/activity';
 import { ensureSchema, isAvailable } from '@/lib/subscriptions/db';
 import { listNotifications } from '@/lib/subscriptions/notifications';
@@ -24,8 +25,8 @@ export async function GET() {
     db.collection('users').findOne({ id: user.id }, { projection: { notif_seen_at: 1 } }),
     db.collection<Doc>('pins').find(
       { owner_user_id: user.id },
-      { projection: { id: 1, title: 1, location: 1, created_at: 1, updated_at: 1, pending_review: 1, rejected: 1, reviewed_at: 1, review_note: 1, delete_requested_at: 1, delete_review_note: 1, delete_reviewed_at: 1 } },
-    ).toArray(),
+      { projection: { id: 1, title: 1, location: 1, created_at: 1, updated_at: 1, pending_review: 1, rejected: 1, reviewed_at: 1, review_note: 1, delete_requested_at: 1, delete_review_note: 1, delete_reviewed_at: 1, pending_changes: 1, pending_changes_at: 1 } },
+    ).toArray().then((rows) => rows.map((p) => (stagedChanges(p) ? { ...markStaged(p), updated_at: p.pending_changes_at || p.updated_at } : p))),
     // Approved deletes: the project is gone, so the answer comes from the activity log.
     listActivity({ userId: user.id, limit: 100 }),
   ]);

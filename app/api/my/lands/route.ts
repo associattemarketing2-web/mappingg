@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
 import { logActivity } from '@/lib/activity';
-import { moveToTrash } from '@/lib/trash';
 import { verificationOf } from '@/lib/verification';
 import { cpLandAccess, createLand, forDeveloper, getLand, landInput, listLands, updateLand } from '@/lib/lands';
 
@@ -71,10 +70,12 @@ export async function DELETE(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id') || '';
   const cur = id ? await getLand(id) : null;
   if (!cur || cur.cp_id !== me.id) return fail('Land not found', 404);
-  // Kept in Backups → Recycle bin so the team can restore it.
-  await moveToTrash({ kind: 'land', label: cur.title, sub: `${cur.location} · by ${cur.cp_name || cur.cp_email}`, docs: [{ collection: 'lands', doc: { ...cur, _id: cur.id } }], deletedBy: me.email });
-  const db = await getDb();
-  await db.collection('lands').deleteOne({ id });
-  await logActivity({ user_id: me.id, email: me.email, name: cur.cp_name, role: 'agent', type: 'land_deleted', detail: `Deleted land: ${cur.title}` });
-  return NextResponse.json({ data: { ok: true } });
+  // A CP can't delete: this only asks the super admin, who deletes it (Super admin → Land)
+  // or keeps it. Nothing changes for developers meanwhile.
+  if (!cur.delete_requested_at) {
+    const db = await getDb();
+    await db.collection('lands').updateOne({ id }, { $set: { delete_requested_at: new Date().toISOString() } });
+    await logActivity({ user_id: me.id, email: me.email, name: cur.cp_name, role: 'agent', type: 'land_delete_requested', detail: `Asked to delete land: ${cur.title} — waiting for super admin approval` });
+  }
+  return NextResponse.json({ data: { delete_requested: true } });
 }
