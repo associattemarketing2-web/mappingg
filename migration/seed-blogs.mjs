@@ -4363,6 +4363,162 @@ ${h.table([153, 192, 152, 155, 180, 930], 'New home projects in Dombivli')}
   };
 }
 
+function hinjewadiVsBanerArticle(h) {
+  // #293 Rohan Leher II declares a December 2019 possession date (see Baner vs Balewadi).
+  const hj = localityStats(h, 'Hinjewadi');
+  const b = localityStats(h, 'Baner', [293]);
+  const lowerMedian = cheaper(hj, b, (s) => s.med);
+  const lowerRate = cheaper(hj, b, (s) => s.rate);
+
+  return {
+    slug: 'hinjewadi-vs-baner-pune',
+    title: 'Hinjewadi vs Baner (2026): Flat Prices, BHK Options & Which to Choose',
+    seo_title: 'Hinjewadi vs Baner: Flat Prices & Projects Compared',
+    seo_description:
+      `Hinjewadi vs Baner compared from live data: ${hj.homes.length} vs ${b.homes.length} home projects, starting prices from ${lakh(hj.lo)} and ${lakh(b.lo)}, 2, 3 & 4 BHK options, ₹/sq ft and possession years.`,
+    excerpt:
+      'Hinjewadi is where West Pune’s IT jobs are; Baner is where many of those who work there would like to live. We compared every home project on our map in both, on price, home sizes, possession and developers.',
+    tags: ['Hinjewadi', 'Baner', 'Pune', 'Locality Comparison', 'West Pune'],
+    cover: {
+      theme: 'mint',
+      kicker: 'Locality comparison',
+      lines: ['Hinjewadi', 'vs Baner', 'Which to Buy In?'],
+      stats: [[`${hj.homes.length} vs ${b.homes.length}`, 'home projects'], [`${lakh(hj.med)} / ${lakh(b.med)}`, 'median start'], ['West Pune', 'side by side']],
+    },
+    content: `
+<p><strong>Hinjewadi or Baner?</strong> Both are in West Pune and both draw people who work in the Rajiv Gandhi Infotech Park, but they are different buys. Hinjewadi is the IT park itself and the land around it, where large townships are still being built, so new homes come in big numbers and at lower entry prices. Baner, closer to the city on the other side of the Mumbai–Bengaluru highway, is an established residential area with a busy high street, and has fewer new projects at higher prices.</p>
+<p>To compare them, we took every home project we track in both on the <a href="/cities/pune">Mappingg Pune map</a>: ${hj.homes.length} in ${h.loc('Hinjewadi')} and ${b.homes.length} in ${h.loc('Baner')}. The figures below are worked out from those projects’ listed details.</p>
+
+<h2>Hinjewadi vs Baner at a glance</h2>
+${versusTable(hj, b, 'Hinjewadi vs Baner: new home projects on Mappingg')}
+<p>${lowerMedian ? `On median starting price, <strong>${lowerMedian}</strong> is the cheaper of the two today` : 'Median starting prices are close in the two localities'}${lowerRate ? `, and on the rough price per sq ft, <strong>${lowerRate}</strong> comes out lower` : ''}. Hinjewadi has several 2 BHK projects starting below ₹1 Cr; every Baner project on our map starts above ₹1 Cr. Hinjewadi also simply has more to choose from, with ${hj.homes.length} projects against ${b.homes.length}.</p>
+
+<h2>New projects in Hinjewadi</h2>
+<p>${h.link(261)} by Rohan Builders has the lowest listed starting price, at about ₹50 Lacs for 2 and 3 BHK homes. In the Life Republic township by Kolte Patil, ${h.link(920)}, ${h.link(936)} and ${h.link(939)} offer 2 BHK homes from about ₹77 to ₹87 Lacs, all due in 2030. In North Hinjewadi, the Krisala Hiranandani township has ${h.link(204)} and ${h.link(206)} with 2 and 3 BHK homes from about ₹82 Lacs, and ${h.link(205)} for 3 and 4 BHK homes from ₹1.5 Cr.</p>
+${h.gallery([204, 203, 182, 166])}
+<p>Closer to Phase 1, ${h.link(203)} starts at about ₹94 Lacs, and Kohinoor has ${h.link(268)}, ${h.link(269)} and ${h.link(263)} from about ₹1 Cr. Lodha has the most choice at the top: ${h.link(182)} in Phase 3 from ₹1.15 Cr, ${h.link(166)} and ${h.link(934)} from about ₹1.4 Cr, and ${h.link(935)}, which goes up to penthouses and 5 BHK homes from ₹2.35 Cr. Lodha Panache declares construction complete by March 2027, so it is the nearest to possession on our list.</p>
+${h.table([261, 920, 204, 936, 206, 939, 203, 269, 268, 182, 263, 934, 166, 205, 921, 935], 'New home projects in Hinjewadi')}
+
+<h2>New projects in Baner</h2>
+<p>${h.link(201)} by Green Ornate has the lowest starting price in Baner on our map, with 2 and 3 BHK homes from ₹1.08 Cr, due in December 2027. ${h.link(464)} by Nyati Group offers 2 and 3 BHK homes from ₹1.25 Cr. For larger homes, ${h.link(941)} by Kolte Patil has 3 to 5 BHK homes and duplexes from ₹2.6 Cr, and ${h.link(215)} on Pan Card Club Road has 4 and 4.5 BHK homes from ₹3.85 Cr.</p>
+${h.gallery([201, 215])}
+${h.table([201, 464, 941, 215], 'New home projects in Baner')}
+
+<h2>Which one suits you?</h2>
+<div class="table-scroll"><table>
+<caption>Hinjewadi or Baner: a quick guide</caption>
+<thead><tr><th>If you…</th><th>Look first in</th></tr></thead>
+<tbody>
+<tr><td>Want a new 2 BHK under ₹1 Cr</td><td>Hinjewadi</td></tr>
+<tr><td>Want to walk or take a short ride to work in the IT park</td><td>Hinjewadi</td></tr>
+<tr><td>Want a township with its own schools, shops and open spaces</td><td>Hinjewadi: Life Republic or the Krisala Hiranandani township</td></tr>
+<tr><td>Want an established area with restaurants, hospitals and schools already around</td><td>Baner</td></tr>
+<tr><td>Also travel often into Pune city, to Aundh or to the university</td><td>Baner</td></tr>
+<tr><td>Want a large 4 or 5 BHK</td><td>Both: Lodha Magnus in Hinjewadi, 24K Altura and Majestique Elements in Baner</td></tr>
+</tbody></table></div>
+<p>The roads between Baner and Hinjewadi, across the highway at Wakad and over the Mula river, are slow at peak hours, so time the drive from the exact tower at your commute time. Pune Metro Line 3 (Hinjewadi–Shivajinagar), being built by PMRDA, is planned to run through Hinjewadi and Baner; check its current status on the PMRDA website rather than relying on a brochure. Weighing up their neighbours too? See <a href="/blog/hinjewadi-vs-wakad-pune">Hinjewadi vs Wakad</a> and <a href="/blog/baner-vs-balewadi-pune">Baner vs Balewadi</a>.</p>
+
+<h2>Checks that apply in both</h2>
+<ol>
+  <li><strong>Verify the MahaRERA registration</strong> and the declared completion date for your exact tower or phase; township projects have many registrations. See <a href="/blog/how-to-check-maharera-registration-number">how to check a MahaRERA number</a>.</li>
+  <li><strong>Compare on carpet area.</strong> A 2 BHK in these projects ranges from about 540 to 860 sq ft. Our <a href="/blog/carpet-area-vs-built-up-vs-super-built-up-area">carpet vs built-up area guide</a> explains how to compare.</li>
+  <li><strong>Ask about water supply</strong>, especially in Hinjewadi, where many societies still depend on tankers in summer.</li>
+  <li><strong>Work out the full cost</strong>, including <a href="/blog/stamp-duty-registration-charges-pune">stamp duty</a>, <a href="/blog/gst-on-flats-under-construction-ready-to-move">GST</a> and parking, and check your <a href="/blog/home-loan-emi-eligibility-pune">home loan EMI and eligibility</a>.</li>
+</ol>
+
+<h2>FAQs: Hinjewadi vs Baner</h2>
+<h3>Is Hinjewadi or Baner cheaper?</h3>
+<p>Among projects on our map, the lowest starting price is ${lakh(hj.lo)} in Hinjewadi and ${lakh(b.lo)} in Baner, and the median starting prices are ${lakh(hj.med)} and ${lakh(b.med)}. Compare cost sheets for the same carpet area before you decide.</p>
+<h3>Which has more new projects?</h3>
+<p>${hj.homes.length === b.homes.length ? `They are level: ${hj.homes.length} home projects on our map in each` : `${hj.homes.length > b.homes.length ? 'Hinjewadi' : 'Baner'}: ${hj.homes.length} home projects on our map in Hinjewadi against ${b.homes.length} in Baner`}.</p>
+<h3>Which is closer to the IT park?</h3>
+<p>Hinjewadi, since the IT park is in Hinjewadi itself. From Baner, the drive to Phase 1 is usually 20 to 45 minutes depending on traffic; Phases 2 and 3 are further.</p>
+<h3>Where can I see them on a map?</h3>
+<p>Open the <a href="/map">live map</a>, or browse the ${h.loc('Hinjewadi', 'Hinjewadi')} and ${h.loc('Baner', 'Baner')} pages. For the wider area, see <a href="/blog/new-projects-in-hinjewadi-baner-balewadi-pune">new projects in Hinjewadi, Baner and Balewadi</a> and <a href="/blog/flat-prices-in-pune-by-locality-and-bhk">flat prices in Pune by locality</a>.</p>
+
+<blockquote>All figures are computed from the projects listed on Mappingg when this guide was updated (December 2026): developers’ listed starting prices, configurations and declared possession dates. They change often and are not an offer. Confirm the price, carpet area and dates with the developer and on MahaRERA before you book.</blockquote>
+`,
+  };
+}
+
+function mundhwaVsHadapsarArticle(h) {
+  const m = localityStats(h, 'Mundhwa');
+  const hd = localityStats(h, 'Hadapsar');
+  const lowerMedian = cheaper(m, hd, (s) => s.med);
+  const lowerRate = cheaper(m, hd, (s) => s.rate);
+
+  return {
+    slug: 'mundhwa-vs-hadapsar-pune',
+    title: 'Mundhwa vs Hadapsar (2026): Flat Prices, BHK Options & Which to Choose',
+    seo_title: 'Mundhwa vs Hadapsar: Flat Prices & Projects Compared',
+    seo_description:
+      `Mundhwa vs Hadapsar compared from live data: ${m.homes.length} vs ${hd.homes.length} home projects, starting prices from ${lakh(m.lo)} and ${lakh(hd.lo)}, 1 to 4 BHK options, ready homes and possession years.`,
+    excerpt:
+      'Mundhwa and Hadapsar meet at Magarpatta in East Pune. One is a premium high-rise market, the other a large, mid-priced suburb. We compared every home project on our map in both, on price, home sizes, possession and developers.',
+    tags: ['Mundhwa', 'Hadapsar', 'Pune', 'Locality Comparison', 'East Pune'],
+    cover: {
+      theme: 'ember',
+      kicker: 'Locality comparison',
+      lines: ['Mundhwa', 'vs Hadapsar', 'Which to Buy In?'],
+      stats: [[`${m.homes.length} vs ${hd.homes.length}`, 'home projects'], [`${lakh(m.med)} / ${lakh(hd.med)}`, 'median start'], ['East Pune', 'side by side']],
+    },
+    content: `
+<p><strong>Mundhwa or Hadapsar?</strong> The two meet around Magarpatta City in East Pune, and both are within reach of the Magarpatta and Kharadi IT parks. Mundhwa has become one of Pune’s busiest premium markets, with large 3 and 4 BHK homes, villas and offices along the Mundhwa–Kharadi road and Koregaon Park Annexe. Hadapsar is a much larger, older suburb on the Solapur highway, where new projects are fewer on our map but start at lower prices.</p>
+<p>To compare them, we took every home project we track in both on the <a href="/cities/pune">Mappingg Pune map</a>: ${m.homes.length} in ${h.loc('Mundhwa')} and ${hd.homes.length} in ${h.loc('Hadapsar')}. The figures below are worked out from those projects’ listed details; offices and shops are counted separately.</p>
+
+<h2>Mundhwa vs Hadapsar at a glance</h2>
+${versusTable(m, hd, 'Mundhwa vs Hadapsar: new home projects on Mappingg')}
+<p>${lowerMedian ? `On median starting price, <strong>${lowerMedian}</strong> is the cheaper of the two today` : 'Median starting prices are close in the two localities'}${lowerRate ? `, and on the rough price per sq ft, <strong>${lowerRate}</strong> comes out lower` : ''}. Hadapsar has 1 and 2 BHK homes from about ₹45 Lacs and three of its projects start at under ₹1 Cr. Mundhwa has far more choice, and much more of it at the top end: ${m.offering(4)} of its projects offer 4 BHK or larger homes, and ${m.ready} are listed as ready to move.</p>
+
+<h2>New projects in Mundhwa</h2>
+<p>Below ₹1.2 Cr, ${h.link(311)} by Puravankara lists studios to 4 BHK homes from ₹36.5 Lacs, ${h.link(19)} has 2 to 4 BHK homes from ₹89 Lacs, ${h.link(13)} starts at ₹98 Lacs and ${h.link(25)} by the Magarpatta Group at ₹1.08 Cr. In the middle of the market, ${h.link(12)}, ${h.link(4)} by Godrej Properties and ${h.link(28)} start at about ₹1.7 to ₹2.2 Cr. If you want to move in soon, ${h.link(54)} and ${h.link(36)} are listed as ready to move.</p>
+${h.gallery([19, 25, 4, 37, 15, 7])}
+${h.table([311, 19, 13, 25, 207, 54, 12, 4, 18, 35, 28, 36], 'Mundhwa: homes from under ₹1 Cr to about ₹2.5 Cr')}
+<p>At the top end, ${h.link(7)} starts at ₹3 Cr, ${h.link(37)} at ₹3.33 Cr, and ${h.link(6)} and ${h.link(15)} at about ₹4.3 Cr. ${h.link(52)} lists homes from ₹8 Cr, and villas are available at ${h.link(22)} and ${h.link(31)}.</p>
+${h.table([7, 37, 6, 15, 52, 22, 31], 'Mundhwa: luxury homes and villas')}
+
+<h2>New projects in Hadapsar</h2>
+<p>${h.link(221)} on the Hadapsar–Fursungi side has the lowest starting price, with 1 and 2 BHK homes from ₹45 Lacs. ${h.link(210)} in Handewadi offers 2 and 3 BHK homes from ₹66 Lacs, and ${h.link(759)} starts at ₹99 Lacs. ${h.link(114)} lists 2 BHK homes from ₹1.2 Cr as nearing possession. For larger homes, ${h.link(518)} has 3 and 3.5 BHK homes from ₹1.75 Cr, and ${h.link(93)} lists ready 3.5 BHK homes from ₹2.75 Cr.</p>
+${h.gallery([221, 210, 114, 93])}
+${h.table([221, 210, 759, 114, 518, 93], 'New home projects in Hadapsar')}
+
+<h2>Which one suits you?</h2>
+<div class="table-scroll"><table>
+<caption>Mundhwa or Hadapsar: a quick guide</caption>
+<thead><tr><th>If you…</th><th>Look first in</th></tr></thead>
+<tbody>
+<tr><td>Want a new 1 or 2 BHK under ₹80 Lacs</td><td>Hadapsar</td></tr>
+<tr><td>Want a large 3 or 4 BHK, a penthouse or a villa</td><td>Mundhwa</td></tr>
+<tr><td>Want a home that is ready now</td><td>Mundhwa, which has several ready projects; Marvel Bounty 2 in Hadapsar</td></tr>
+<tr><td>Want to be close to Koregaon Park, Kalyani Nagar or Kharadi</td><td>Mundhwa</td></tr>
+<tr><td>Travel often towards Solapur Road, Saswad or the railway at Hadapsar</td><td>Hadapsar</td></tr>
+<tr><td>Work in Magarpatta City or Amanora</td><td>Either: both are next door</td></tr>
+</tbody></table></div>
+<p>Traffic at the Mundhwa bridge, Magarpatta and on Solapur Road is heavy at peak hours, so drive your daily route from the exact tower at your commute time. Comparing with Kharadi too? See <a href="/blog/kharadi-vs-mundhwa-pune">Kharadi vs Mundhwa</a> and <a href="/blog/hadapsar-vs-kharadi-pune">Hadapsar vs Kharadi</a>.</p>
+
+<h2>Checks that apply in both</h2>
+<ol>
+  <li><strong>Verify the MahaRERA registration</strong> and the declared completion date for your tower. Several Mundhwa projects are due in 2029 to 2032. See <a href="/blog/how-to-check-maharera-registration-number">how to check a MahaRERA number</a>.</li>
+  <li><strong>For a ready home</strong>, ask for the occupancy certificate. Our <a href="/blog/occupancy-certificate-oc-completion-certificate-pune">OC and CC guide</a> explains what to check.</li>
+  <li><strong>Compare on carpet area.</strong> A 3 BHK here can be anywhere from about 900 to 1,400 sq ft. Our <a href="/blog/carpet-area-vs-built-up-vs-super-built-up-area">carpet vs built-up area guide</a> explains how to compare.</li>
+  <li><strong>Work out the full cost</strong>, including <a href="/blog/stamp-duty-registration-charges-pune">stamp duty</a>, <a href="/blog/gst-on-flats-under-construction-ready-to-move">GST</a>, maintenance and parking.</li>
+</ol>
+
+<h2>FAQs: Mundhwa vs Hadapsar</h2>
+<h3>Is Mundhwa or Hadapsar cheaper?</h3>
+<p>Among projects on our map, the lowest starting price is ${lakh(m.lo)} in Mundhwa and ${lakh(hd.lo)} in Hadapsar, and the median starting prices are ${lakh(m.med)} and ${lakh(hd.med)}. Compare cost sheets for the same carpet area before you decide.</p>
+<h3>Which has more new projects?</h3>
+<p>${m.homes.length === hd.homes.length ? `They are level: ${m.homes.length} home projects on our map in each` : `${m.homes.length > hd.homes.length ? 'Mundhwa' : 'Hadapsar'}: ${m.homes.length} home projects on our map in Mundhwa against ${hd.homes.length} in Hadapsar`}. Mundhwa also has ${m.offices} office and commercial projects on our map.</p>
+<h3>Is Magarpatta in Mundhwa or Hadapsar?</h3>
+<p>Magarpatta City lies between the two and is usually counted as part of Hadapsar. Projects near it may be marketed under either name, so check the village named in the MahaRERA registration.</p>
+<h3>Where can I see them on a map?</h3>
+<p>Open the <a href="/map">live map</a>, or browse the ${h.loc('Mundhwa', 'Mundhwa')} and ${h.loc('Hadapsar', 'Hadapsar')} pages. For more detail, see <a href="/blog/new-projects-in-mundhwa-pune">new projects in Mundhwa</a> and <a href="/blog/new-projects-in-east-pune-hadapsar-viman-nagar-lohegaon">new projects in East Pune</a>.</p>
+
+<blockquote>All figures are computed from the projects listed on Mappingg when this guide was updated (December 2026): developers’ listed starting prices, configurations and declared possession dates. They change often and are not an offer. Confirm the price, carpet area and dates with the developer and on MahaRERA before you book.</blockquote>
+`,
+  };
+}
+
 const PHOTO_DIR = path.resolve('migration/blog-photos');
 const CREDITS = JSON.parse(await readFile(path.join(PHOTO_DIR, 'credits.json'), 'utf8'));
 
@@ -4384,6 +4540,8 @@ const PHOTO_POSITION = {
   'hadapsar-vs-kharadi-pune': 'centre',
   'wakad-vs-tathawade-pune': 'centre',
   'palava-vs-dombivli': 'centre',
+  'hinjewadi-vs-baner-pune': 'centre',
+  'mundhwa-vs-hadapsar-pune': 'centre',
 };
 
 /** CC licences require attribution and a note that the photo was changed. */
@@ -4485,6 +4643,8 @@ async function main() {
     () => hadapsarVsKharadiArticle(h),
     () => wakadVsTathawadeArticle(h),
     () => palavaVsDombivliArticle(h),
+    () => hinjewadiVsBanerArticle(h),
+    () => mundhwaVsHadapsarArticle(h),
   ];
   let articles = [];
   for (const build of builders) {

@@ -62,6 +62,8 @@ const PHOTOS = {
   'hadapsar-vs-kharadi-pune': 'Magarpatta Residential Zone (2).JPG',
   'wakad-vs-tathawade-pune': 'Pune bypass Soham Pablo.jpg',
   'palava-vs-dombivli': 'Palava with Cycle.jpg',
+  'hinjewadi-vs-baner-pune': 'Infosys Hinjewadi Phrase 2, Pune.jpg',
+  'mundhwa-vs-hadapsar-pune': 'Amanora Town Centre, Pune.JPG',
 };
 
 const OUT = path.resolve('migration/blog-photos');
