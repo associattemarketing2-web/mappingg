@@ -8,6 +8,7 @@ import { forgetEntitlements } from '@/lib/subscriptions/entitlements';
 import { BILLING_PERIODS, BILLING_UNITS, CATEGORIES, FEATURE_BY_KEY, PERIOD_MONTHS, USAGE_PERIODS } from '@/lib/subscriptions/catalog';
 import { errorResponse, fail, ok, readJson, requireOwner } from '@/lib/subscriptions/http';
 import { sql } from '@/lib/subscriptions/db';
+import { getGateway } from '@/lib/subscriptions/gateway';
 import { getDb } from '@/lib/mongodb';
 import { rateLimit } from '@/lib/rate-limit';
 
@@ -175,6 +176,26 @@ export async function POST(req: NextRequest) {
         return ok({ ok: true });
       }
       case 'cron.run': return ok(await runLifecycle());
+      case 'gateway.test_order': {
+        // Gateway self-test: a Razorpay order for any amount, not tied to a plan
+        // or sub_payments row (its webhook events are logged as unknown_order).
+        // Test keys only, so this can never charge real money.
+        const gw = getGateway();
+        if (!gw.configured()) throw new SubError('Razorpay keys are not configured.');
+        if (gw.mode() !== 'test') throw new SubError('Test payments work only with test keys (rzp_test_…).');
+        const rupees = z.number().min(1).max(500_000).parse(Number(b.amount));
+        const order = await gw.createOrder({ amount: Math.round(rupees * 100), currency: 'INR', receipt: `test_${Date.now()}`, notes: { purpose: 'gateway_test', by: actor } });
+        await audit(actor, 'gateway.test_order', 'order', order.id, { amount_paise: order.amount });
+        return ok({ key: gw.publicKey(), order_id: order.id, amount: order.amount, currency: order.currency });
+      }
+      case 'gateway.test_verify': {
+        const gw = getGateway();
+        const orderId = String(b.razorpay_order_id || '').slice(0, 100);
+        const paymentId = String(b.razorpay_payment_id || '').slice(0, 100);
+        const signature_ok = gw.verifyCheckoutSignature({ orderId, paymentId, signature: String(b.razorpay_signature || '').slice(0, 200) });
+        const p = await gw.fetchPayment(paymentId);
+        return ok({ signature_ok, payment_id: p.id, order_matches: p.order_id === orderId, status: p.status, method: p.method, amount: p.amount });
+      }
       default: return fail('Unknown action');
     }
   } catch (e) {

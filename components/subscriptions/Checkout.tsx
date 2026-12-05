@@ -17,7 +17,7 @@ declare global {
 }
 
 let scriptPromise: Promise<boolean> | null = null;
-function loadRazorpay(): Promise<boolean> {
+export function loadRazorpay(): Promise<boolean> {
   if (typeof window === 'undefined') return Promise.resolve(false);
   if (window.Razorpay) return Promise.resolve(true);
   scriptPromise ??= new Promise((resolve) => {

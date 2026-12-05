@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CATEGORY_LABEL, FEATURES, formatInr, METERS, PERIOD_LABEL, type Category } from '@/lib/subscriptions/catalog';
+import { loadRazorpay } from '@/components/subscriptions/Checkout';
 
 // Super admin → Subscriptions (owner only). Overview, plans & features, every
 // account's subscription, payments & refunds, coupons, reports, buyer service
@@ -23,6 +24,7 @@ const SECTIONS = [
   { key: 'outlook', label: 'Future prices', icon: 'fa-chart-line' },
   { key: 'settings', label: 'Settings', icon: 'fa-gear' },
   { key: 'logs', label: 'Webhooks & audit', icon: 'fa-list-check' },
+  { key: 'test', label: 'Test payment', icon: 'fa-flask' },
 ] as const;
 type Section = (typeof SECTIONS)[number]['key'];
 
@@ -677,6 +679,77 @@ function MasterSwitch({ flash }: { flash: Flash }) {
   );
 }
 
+// ---------------------------------------------------------------- gateway test
+// Opens Razorpay Checkout for any amount (test keys only) to check that cards,
+// UPI, netbanking and wallets work end to end. Not linked to any plan.
+function TestPayment({ flash }: { flash: Flash }) {
+  const [amount, setAmount] = useState('1');
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState<Any[]>([]);
+  async function pay(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const o = await post({ action: 'gateway.test_order', amount: Number(amount) });
+      if (!(await loadRazorpay()) || !window.Razorpay) throw new Error('Could not load Razorpay Checkout.');
+      const rzp = new window.Razorpay({
+        key: o.key, order_id: o.order_id, amount: o.amount, currency: o.currency,
+        name: 'Mappingg', description: 'Gateway test payment', image: '/img/mappingg-icon-mark-sm.webp', theme: { color: '#0f5c47' },
+        handler: async (resp: Any) => {
+          try {
+            const v = await post({ action: 'gateway.test_verify', ...resp });
+            setResults((r) => [{ at: new Date().toISOString(), order_id: o.order_id, ...v }, ...r]);
+            flash(v.signature_ok && v.status === 'captured' ? 'Payment successful and verified' : `Payment ${v.status}`, !(v.signature_ok && v.status === 'captured'));
+          } catch (err) { flash((err as Error).message, true); } finally { setBusy(false); }
+        },
+        modal: { ondismiss: () => setBusy(false) },
+      });
+      rzp.on('payment.failed', (r) => {
+        setResults((x) => [{ at: new Date().toISOString(), order_id: o.order_id, status: 'failed', error: r?.error?.description }, ...x]);
+        flash(r?.error?.description || 'Payment failed', true);
+      });
+      rzp.open();
+    } catch (err) { flash((err as Error).message, true); setBusy(false); }
+  }
+  return (
+    <>
+      <div className="adm-panel">
+        <div className="adm-panel-head"><h3><i className="fas fa-flask" /> Test the payment gateway</h3></div>
+        <p className="adm-hint">Opens Razorpay Checkout for any amount with every payment method (card, UPI, netbanking, wallet, EMI). Works only with test keys, so no real money moves. Not linked to any plan or subscription.</p>
+        <form onSubmit={pay} style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <Field label="Amount (₹)"><input type="number" min={1} max={500000} step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} style={{ width: 160 }} /></Field>
+          <button className="adm-btn primary" disabled={busy} style={{ marginBottom: 10 }}><i className="fas fa-credit-card" /> {busy ? 'Opening…' : 'Pay now'}</button>
+        </form>
+        <table className="adm-table" style={{ marginTop: 8 }}><tbody>
+          <tr><td className="t-title">Card (success)</td><td>4111 1111 1111 1111 · any future expiry · any CVV · OTP any</td></tr>
+          <tr><td className="t-title">Card (Mastercard)</td><td>5267 3181 8797 5449</td></tr>
+          <tr><td className="t-title">UPI (success)</td><td>success@razorpay</td></tr>
+          <tr><td className="t-title">UPI (failure)</td><td>failure@razorpay</td></tr>
+          <tr><td className="t-title">Netbanking / wallet</td><td>Pick any bank or wallet, then choose Success or Failure on the test page</td></tr>
+        </tbody></table>
+      </div>
+      {results.length > 0 && (
+        <div className="adm-panel">
+          <div className="adm-panel-head"><h3>Results (this session)</h3></div>
+          <div style={scroll}>
+            <table className="adm-table">
+              <thead><tr><th>Time</th><th>Order</th><th>Payment</th><th>Method</th><th>Amount</th><th>Status</th><th>Signature</th></tr></thead>
+              <tbody>{results.map((r, i) => (
+                <tr key={i}>
+                  <td>{fmtTime(r.at)}</td><td>{r.order_id}</td><td>{r.payment_id || '—'}</td><td>{r.method || '—'}</td>
+                  <td>{r.amount != null ? rupees(r.amount) : '—'}</td>
+                  <td><Badge s={r.status === 'captured' ? 'paid' : r.status === 'failed' ? 'failed' : 'pending'} label={r.error ? `failed: ${r.error}` : r.status} /></td>
+                  <td>{r.signature_ok == null ? '—' : r.signature_ok && r.order_matches ? <Badge s="paid" label="verified" /> : <Badge s="failed" label="mismatch" />}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function SubscriptionsPanel({ flash }: { flash: Flash }) {
   const [sec, setSec] = useState<Section>('overview');
   const [plans, setPlans] = useState<Any[]>([]);
@@ -704,6 +777,7 @@ export default function SubscriptionsPanel({ flash }: { flash: Flash }) {
       {sec === 'outlook' && <Outlook flash={flash} />}
       {sec === 'settings' && <Settings flash={flash} />}
       {sec === 'logs' && <Logs />}
+      {sec === 'test' && <TestPayment flash={flash} />}
     </div>
   );
 }
